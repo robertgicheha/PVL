@@ -1,0 +1,15 @@
+# Nothing private, and nothing that is rebuilt inside the image.
+.git
+documents
+**/node_modules
+web/dist
+**/.env
+**/.env.*
+**/*.env
+**/service-account*.json
+**/*.log
+**/*.backup
+api/private
+api/backups
+api/uploads/media
+api/uploads/avatars

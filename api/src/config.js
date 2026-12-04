@@ -30,8 +30,9 @@ export const config = {
     password: env.DB_PASSWORD || '',
     database: env.DB_NAME || 'pawil',
     // MySQL 8 password exchange: a same-machine database may hand over its public key;
-    // a remote database must use TLS so credentials cannot be intercepted.
-    ...(['127.0.0.1', 'localhost', '::1'].includes(env.DB_HOST || '127.0.0.1')
+    // a remote database must use TLS so credentials cannot be intercepted. DB_SSL=off is only for a database on a
+    // private network that nothing else can reach (the Render private service in render.yaml).
+    ...(['127.0.0.1', 'localhost', '::1'].includes(env.DB_HOST || '127.0.0.1') || env.DB_SSL === 'off'
       ? { allowPublicKeyRetrieval: true }
       : { ssl: { rejectUnauthorized: true } }),
   },

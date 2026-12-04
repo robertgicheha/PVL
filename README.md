@@ -76,6 +76,7 @@ The smoke test expects a production build (it checks the CSP header).
 - [What is built against the Contract, SLA and audit, and what is still open](docs/TRACEABILITY.md)
 - [Design direction](docs/DESIGN.md)
 - [Deployment and integrations](docs/DEPLOYMENT.md)
+- [Deployment on Render (Docker)](docs/RENDER.md)
 - [Dashboard user guide](docs/USER-GUIDE.md)
 - [CRM and marketing module: campaigns, automations, conversations, AI, chat](docs/MARKETING.md)
 - [Automated blog scheduler and poster](docs/BLOG-SCHEDULER.md)

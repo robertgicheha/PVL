@@ -1,0 +1,83 @@
+# Render Blueprint: Render dashboard > New > Blueprint > choose this repository. Steps: docs/RENDER.md
+# Both services need a paid plan, because Render only attaches disks to paid services.
+services:
+  # The website and its API.
+  - type: web
+    name: pawil-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: frankfurt
+    plan: 0.5c-512mb
+    healthCheckPath: /api/health
+    disk:
+      name: pawil-files
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      # Database (the private service below)
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: pawil-db
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: pawil
+      - key: DB_USER
+        value: pawil
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: pawil-db
+          envVarKey: MYSQL_PASSWORD
+      # Render's private network: MySQL has no certificate a client could check.
+      - key: DB_SSL
+        value: "off"
+      # Secrets, created once by Render. Copy DATA_KEY into your password manager: backups cannot be read without it.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATA_KEY
+        generateValue: true
+      - key: INTERNAL_SECRET
+        generateValue: true
+      # Asked for when the Blueprint is first applied. The password needs at least 12 characters.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Cloudflare Turnstile secret. The website's forms refuse to send in production without it.
+      - key: TURNSTILE_SECRET
+        sync: false
+      # Proxies in front of the website. See docs/RENDER.md, "Check visitor addresses".
+      - key: WEB_TRUST_PROXY
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+
+  # The database. Not reachable from the internet.
+  - type: pserv
+    name: pawil-db
+    runtime: docker
+    dockerfilePath: ./deploy/render/mysql.Dockerfile
+    dockerContext: ./deploy/render
+    region: frankfurt
+    plan: 0.5c-512mb
+    disk:
+      name: pawil-mysql
+      mountPath: /var/lib/mysql
+      sizeGB: 5
+    envVars:
+      - key: MYSQL_DATABASE
+        value: pawil
+      - key: MYSQL_USER
+        value: pawil
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true

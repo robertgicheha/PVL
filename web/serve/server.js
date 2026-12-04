@@ -33,7 +33,8 @@ const template = () => (PROD ? cached : readTemplate());
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+// Proxies in front of this server that add the visitor's address (1 = Nginx).
+app.set('trust proxy', Number(process.env.WEB_TRUST_PROXY ?? 1));
 
 app.use((req, res, next) => {
   res.set({

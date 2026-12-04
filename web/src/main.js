@@ -3,7 +3,7 @@ import { createHead } from '@unhead/vue/client';
 import { $fetch as fetcher, setRouter } from './composables/nuxt-compat.js';
 import { loadSite } from './composables/useSite.js';
 import { router } from './router.js';
-import App from './App.vue';
+import App from './app.vue';
 import './assets/css/main.css';
 
 globalThis.$fetch = fetcher;
