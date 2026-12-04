@@ -1,0 +1,15 @@
+# Local development database only. Matches DB_PASSWORD=change-me in api/.env.example; use DB_PORT=3307.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: pawil
+      MYSQL_USER: pawil
+      MYSQL_PASSWORD: change-me
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - pawil-db:/var/lib/mysql
+volumes:
+  pawil-db:

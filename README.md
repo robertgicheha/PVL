@@ -3,7 +3,7 @@
 The new pawilventures.com: public website, content management system, admin dashboard and lead automation.
 Built for the Website Development Contract, the SLA and the 13 November 2026 Website Audit.
 
-**Stack (Contract, section 3):** Vue 3 (through Nuxt 4, for server-side rendering) · Tailwind CSS · Node.js (Express) · MySQL 8.
+**Stack (Contract, section 3):** Vue 3 + Vite (single-page app; a small Node server adds page titles and text for search engines) · Tailwind CSS · Node.js (Express) · MySQL 8.
 The audit suggests PostgreSQL; the Contract says MySQL and states that it takes precedence.
 
 ## Folder structure
@@ -22,7 +22,7 @@ The audit suggests PostgreSQL; the Contract says MySQL and states that it takes 
 │   ├── seed/                service, location and legal copy; migrated WordPress content
 │   ├── uploads/             optimised images (wp/ = migrated, media/ = dashboard uploads)
 │   └── test/                unit tests
-├── web/                     Nuxt front end
+├── web/                     Vue 3 + Vite front end (src/views/Home.vue is the home page; src/pages are the other pages; serve/ is the production server)
 │   ├── app/                 pages, components, composables, layouts
 │   │   └── pages/admin/     dashboard
 │   ├── server/              301s, sitemap.xml, robots.txt, llms.txt, security headers

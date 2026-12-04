@@ -1,0 +1,18 @@
+[Unit]
+Description=Pawil website (Vue)
+After=network.target pawil-api.service
+
+[Service]
+User=pawil
+WorkingDirectory=/srv/pawil/web
+# Holds SITE_URL, API_BASE, INTERNAL_SECRET (chmod 600)
+EnvironmentFile=/etc/pawil/web.env
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3000
+ExecStart=/usr/bin/node serve/server.js
+Restart=always
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

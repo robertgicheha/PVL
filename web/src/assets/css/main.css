@@ -1,0 +1,137 @@
+/* The order of the style layers. "builder" is the page builder's stylesheet, which must not beat the classes below it. */
+@layer theme, base, builder, components, utilities;
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "tailwindcss";
+@import "./theme.css";
+@import "./admin.css";
+@import "./stratech.css";
+
+/* Brand: Pawil blue #199de9 (accent) with deep navy. brand-700 is the AA-safe
+   shade for text and buttons on white; brand-500 is for decoration only. */
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  /* Logo blue and logo steel grey. brand-700 is the AA-safe shade for text and buttons; brand-500 is for decoration. */
+  --color-brand-50: #eaf5fd;
+  --color-brand-100: #d3eafb;
+  --color-brand-200: #a9d6f7;
+  --color-brand-300: #7fc3f3;
+  --color-brand-500: #199de9;
+  --color-brand-700: #0b72b3;
+  --color-brand-800: #095c92;
+  --color-brand-900: #0a4670;
+  /* Deep navy built from the logo blue: the dark bands of the website. */
+  --color-navy-950: #061c2e;
+  --color-navy-900: #0a2c47;
+  --color-navy-800: #0b4468;
+  --color-navy-700: #0d5d8a;
+  --color-steel-50: #f0f2f4;
+  --color-steel-100: #e1e5e8;
+  --color-steel-200: #c8ced3;
+  --color-steel-300: #a8b0b7;
+  --color-steel-500: #787e84;
+  --color-steel-600: #62686e;
+  --color-steel-700: #4c5258;
+  --color-steel-800: #343a40;
+  --color-steel-900: #232a30;
+  --color-ink: #16212b;
+  --color-night: #1b2630;
+  --color-ink-soft: #46535f;
+  --color-mist: #e8f1f7;
+  --color-line: #d3e0ea;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.5rem;
+}
+
+/* Page tokens used by the section markup in views/Home.vue and the public pages (bg-card, text-muted-foreground,
+   border-border, bg-primary and so on). Their dark values are in theme.css. */
+@theme static {
+  --color-background: #ffffff;
+  --color-foreground: #16212b;
+  --color-card: #ffffff;
+  --color-muted: #e8f1f7;
+  --color-muted-foreground: #46535f;
+  --color-border: #d3e0ea;
+  --color-primary: #0b72b3;
+  --color-primary-hover: #095c92;
+  --color-primary-on-dark: #7fc3f3;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-[#f3f8fc] font-sans text-ink antialiased; }
+  h1, h2, h3, h4 { @apply font-bold tracking-tight; text-wrap: balance; }
+  /* Serif display headings, as in the approved theme. The dashboard keeps the plain sans-serif. */
+  h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
+  .admin-ui h1, .admin-ui h2 { font-family: var(--font-sans); font-weight: 700; letter-spacing: normal; }
+  :focus-visible { outline: 3px solid var(--color-brand-500); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition disabled:opacity-50;
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .section { @apply py-14 sm:py-20; }
+  .eyebrow { @apply inline-block text-xs font-bold tracking-widest text-brand-700 uppercase; }
+  .h-section { @apply mt-4 text-2xl leading-tight sm:text-3xl; }
+  .lead { @apply mt-4 leading-relaxed text-ink-soft; }
+  .btn-dark { @apply btn bg-brand-700 text-white hover:bg-brand-800; }
+  .btn-brand { @apply btn bg-brand-700 text-white hover:bg-brand-800; }
+  .btn-light { @apply btn bg-white text-ink hover:bg-brand-50; }
+  .btn-line { @apply btn border border-brand-700 text-brand-700 hover:bg-brand-50; }
+  .link { @apply inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline; }
+  .card { @apply rounded-lg border border-line bg-white; }
+
+  /* Section backgrounds taken from the logo: sky blue and steel grey. */
+  .band-tint { @apply border-y border-brand-100 bg-brand-50; }
+  .band-grey { @apply border-y border-steel-100 bg-steel-50; }
+  .band-blue { background: linear-gradient(115deg, var(--color-brand-800) 0%, var(--color-brand-700) 45%, var(--color-brand-500) 100%); @apply text-white; }
+  .band-steel, .band-navy { background: linear-gradient(150deg, var(--color-navy-950) 0%, var(--color-navy-900) 48%, var(--color-navy-800) 100%); @apply text-white; }
+  .label { @apply mb-1.5 block text-sm font-semibold; }
+  .input { @apply w-full min-h-11 rounded-xl border border-slate-400 bg-white px-3.5 py-2.5 text-base text-ink; }
+  .error-text { @apply mt-1 text-sm text-red-700; }
+
+  .prose-pv { @apply leading-relaxed text-ink-soft; }
+  .prose-pv h2 { @apply mt-10 mb-3 text-2xl text-ink; }
+  .prose-pv h3 { @apply mt-7 mb-2 text-lg text-ink; }
+  .prose-pv h4 { @apply mt-5 mb-2 text-ink; }
+  .prose-pv p { @apply my-4; }
+  .prose-pv ul { @apply my-4 list-disc space-y-1.5 pl-6; }
+  .prose-pv ol { @apply my-4 list-decimal space-y-1.5 pl-6; }
+  .prose-pv a { @apply font-semibold text-brand-700 underline; }
+  .prose-pv img { @apply my-6 h-auto w-full rounded-2xl; }
+  .prose-pv strong, .prose-pv b { @apply text-ink; }
+  .prose-pv blockquote { @apply border-l-4 border-brand-500 pl-4 italic; }
+  .prose-pv table { @apply my-6 block w-full overflow-x-auto text-sm; }
+  .prose-pv th, .prose-pv td { @apply border border-line px-3 py-2 text-left; }
+
+  /* Dashboard */
+  .panel { @apply rounded-2xl border border-line bg-white p-5; }
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply border-b border-line px-3 py-2 text-xs uppercase tracking-wide text-ink-soft; }
+  .table td { @apply border-b border-line px-3 py-2.5 align-top; }
+  .badge { @apply inline-block rounded-full bg-mist px-2.5 py-0.5 text-xs font-semibold capitalize; }
+}
+
+/* Comfortable reading on an article. */
+.article-body { font-size: 1.05rem; line-height: 1.85; }
+.article-body h2 { scroll-margin-top: 7rem; }
+.article-body > p:first-child { font-size: 1.15rem; color: var(--color-foreground); }
+
+/* Designed pages, on the website and in the editor, use the website's own type. */
+.designed-page #pagebuilder, .site-canvas #pagebuilder { font-family: var(--font-sans) !important; }
+.designed-page #pagebuilder :is(h1, h2, h3), .site-canvas #pagebuilder :is(h1, h2, h3) { font-family: var(--font-display); }
+
+/* Links in a designed page are underlined only where the design asks for it. */
+@layer components { :where(.designed-page, .site-canvas) :where(#pagebuilder) a:not([class*="underline"]) { text-decoration: none; } }
+@layer components { :where(.designed-page, .site-canvas) :where(#pagebuilder) :is(ol, ul):not([class*="list-"]) { list-style: none; padding-left: 0; } }

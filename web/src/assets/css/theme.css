@@ -1,0 +1,92 @@
+/* Light and dark themes.
+   Light is the default. Dark (navy), taken from the approved theme image and built from the logo blue, is one click away.
+   The visitor's choice is kept in their browser.
+   Dark mode only changes colour values, so every layout stays exactly the same. The dashboard is never themed. */
+
+html.dark .site-shell {
+  color-scheme: dark;
+  --surface: #0a2c47;
+  --surface-2: #0d3a5c;
+  --color-ink: #eef5fa;
+  --color-ink-soft: #a9c4d6;
+  --color-line: #1d4d72;
+  --color-mist: #0d3a5c;
+  --color-brand-50: #0a2c47;
+  --color-brand-100: #0d3a5c;
+  --color-brand-200: #1d4d72;
+  --color-brand-700: #7fc3f3;
+  --color-brand-800: #a9d6f7;
+  --color-steel-50: #082338;
+  --color-steel-100: #0d3a5c;
+  --color-amber-50: #3a2f10;
+  --color-amber-100: #4a3a12;
+  --color-amber-900: #fde68a;
+  --color-amber-950: #fde68a;
+  --color-green-100: #0f3d2b;
+  --color-green-700: #6ee7b7;
+  --color-green-800: #6ee7b7;
+  --color-green-900: #a7f3d0;
+  --color-red-100: #4a1a1a;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fca5a5;
+  --color-red-900: #fecaca;
+  background: #061c2e;
+  color: var(--color-ink);
+}
+html.dark body { background: #061c2e; }
+/* Page tokens in the dark theme. */
+html.dark .site-shell {
+  --color-background: #061c2e;
+  --color-foreground: #eef5fa;
+  --color-card: #0d3a5c;
+  --color-muted: #0a2c47;
+  --color-muted-foreground: #a9c4d6;
+  --color-border: #1d4d72;
+  --color-primary-hover: #1285cf;
+}
+html.dark .site-shell .text-primary:not(:hover) { color: #7fc3f3; }
+/* Small, quiet corners on the public website (the dashboard keeps its own). */
+.site-shell { --radius-xl: 0.375rem; --radius-2xl: 0.5rem; --radius-3xl: 0.625rem; }
+html.dark .site-shell .bg-white { background-color: var(--surface); }
+html.dark .site-shell .card { background-color: var(--surface-2); border-color: var(--color-line); }
+html.dark .site-shell .input { background-color: #082338; border-color: #2c6089; color: var(--color-ink); }
+html.dark .site-shell .input::placeholder { color: #7f9db2; }
+/* Solid blue buttons keep a mid blue with white text; the link colour above is a light blue. */
+html.dark .site-shell .btn-brand, html.dark .site-shell .btn-dark, html.dark .site-shell .bg-brand-700 { background-color: #0b72b3; color: #fff; }
+html.dark .site-shell .btn-brand:hover, html.dark .site-shell .btn-dark:hover { background-color: #1285cf; }
+html.dark .site-shell .btn-line { border-color: #7fc3f3; color: #7fc3f3; background-color: transparent; }
+html.dark .site-shell .btn-line:hover { background-color: rgb(126 205 243 / 0.12); }
+html.dark .site-shell .btn-light { background-color: #fff; color: #0a2c47; }
+html.dark .site-shell .btn-light:hover { background-color: #d3eafb; }
+html.dark .site-shell .prose-pv strong, html.dark .site-shell .prose-pv b { color: #fff; }
+html.dark .site-shell .bg-ink { background-color: #061c2e; box-shadow: inset 0 0 0 1px var(--color-line); }
+html.dark .site-shell .text-navy-900 { color: #fff; }
+/* The photo overlay on the hero fades into the page colour of the active theme. */
+.hero-fade-x { background-image: linear-gradient(to right, #fff 35%, rgb(255 255 255 / 0.7) 60%, rgb(255 255 255 / 0)); }
+.hero-fade-y { background-image: linear-gradient(to bottom, #fff, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.1)); }
+html.dark .hero-fade-x { background-image: linear-gradient(to right, #061c2e 35%, rgb(6 28 46 / 0.75) 60%, rgb(6 28 46 / 0.1)); }
+html.dark .hero-fade-y { background-image: linear-gradient(to bottom, #061c2e, rgb(6 28 46 / 0.8), rgb(6 28 46 / 0.2)); }
+@media (min-width: 40rem) { .hero-fade-y { display: none; } }
+@media (max-width: 39.99rem) { .hero-fade-x { display: none; } }
+
+/* Counters on the hero */
+.hero-counters { background: linear-gradient(150deg, rgb(6 28 46 / 0.92), rgb(10 44 71 / 0.88)); border: 1px solid rgb(126 205 243 / 0.25); backdrop-filter: blur(6px); }
+
+/* Infinite carousel of client logos */
+.marquee { overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee var(--marquee-time, 40s) linear infinite; }
+.marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow-x: auto; }
+  .marquee-track { animation: none !important; }
+}
+
+.logo-tile { background: #fff; }
+
+h2[id] { scroll-margin-top: 6rem; }
+.pill-btn { background: #fff; color: #0a2c47; }
+.pill-btn:hover { background: #d3eafb; }
+
+/* Theme-blue overlay of the banners (also used by designs made from them). */
+.theme-overlay { background: linear-gradient(90deg, rgb(10 70 112 / .97) 0%, rgb(11 114 179 / .9) 48%, rgb(25 157 233 / .5) 100%); }

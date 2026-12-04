@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.nuxt/
+.data/
+dist/
+documents/
+documents
+.env
+*.env
+!.env.example
+service-account*.json
+
+# Personal data and generated files
+api/private/
+api/backups/
+api/uploads/media/
+*.backup
+*.log
+.env.bak
+*.env.bak
+api/private/outbox.jsonl

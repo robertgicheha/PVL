@@ -1,0 +1,27 @@
+/* The navy layout of the About and Why-choose-us pages (and the header on those two pages). */
+.st-page, .header-navy { --st-deep: #0a1c47; --st-navy: #102a63; --st-card: #15316f; --st-button: #1f5fc4; }
+.st-hero { background: var(--st-deep); }
+.st-shade { background: linear-gradient(90deg, var(--st-deep) 12%, rgb(16 42 99 / 0.86) 42%, rgb(23 74 158 / 0.35) 100%), linear-gradient(0deg, var(--st-deep) 0%, transparent 45%); }
+.st-navy { background: linear-gradient(180deg, var(--st-deep), var(--st-navy)); }
+.st-card { overflow: hidden; background: var(--st-card); border: 1px solid rgb(148 184 255 / 0.22); box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6); }
+.st-light { background: #eef1f6; }
+html.dark .site-shell .st-light { background: #0d2444; }
+@layer components {
+  .st-title { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.01em; color: var(--color-foreground); }
+  .st-btn { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; border-radius: 0.2rem; padding: 0.65rem 2rem; font-size: 0.85rem; font-weight: 600; color: #fff; background: var(--st-button); }
+  .st-btn:hover { background: #184ea6; }
+  .st-btn-light { display: inline-flex; min-height: 2.5rem; align-items: center; align-self: flex-start; justify-content: center; border-radius: 0.2rem; padding: 0.5rem 1.25rem; font-size: 0.75rem; font-weight: 600; color: #0a1c47; background: #e9edf5; }
+  .st-btn-light:hover { background: #fff; }
+}
+
+/* Header over those pages: navy bar, white menu. The dropdowns and the phone menu stay as elsewhere. */
+.site-shell header.header-navy { background: var(--st-deep); border-color: transparent; }
+.site-shell header.header-navy > div > nav { color: #fff; }
+.site-shell header.header-navy > div > nav ul { color: var(--color-ink); }
+.site-shell header.header-navy > div > nav > a:hover, .site-shell header.header-navy > div > nav > div > button:hover { color: #a9d0ff; }
+.site-shell header.header-navy > div > nav > a.text-brand-700 { color: #fff; box-shadow: inset 0 -2px 0 #fff; }
+.site-shell header.header-navy > div > div > button { color: #fff; border-color: rgb(255 255 255 / 0.35); }
+.site-shell header.header-navy > div > div > button:hover { background: rgb(255 255 255 / 0.12); }
+.site-shell header.header-navy .btn-brand { background: var(--st-button); border-radius: 0.2rem; }
+.site-shell header.header-navy > div > a { display: flex; height: 3rem; align-items: center; background: #fff; border-radius: 0.35rem; padding: 0 0.4rem; }
+.site-shell header.header-navy > div > a img { height: 2.6rem; width: auto; }

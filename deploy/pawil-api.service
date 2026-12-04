@@ -1,0 +1,16 @@
+[Unit]
+Description=Pawil API
+After=network.target mysql.service
+
+[Service]
+User=pawil
+WorkingDirectory=/srv/pawil/api
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/pawil/api/uploads /srv/pawil/api/private /srv/pawil/api/backups
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
