@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { verify } from '@node-rs/argon2';
 import { Router } from 'express';
 import { config } from '../config.js';
-import { one, query } from '../db.js';
+import { one, query, isSqlite, sqlite } from '../db.js';
 import { clearLogs, recentLogs } from '../lib/logbuf.js';
 import { HttpError } from '../lib/util.js';
 import { limiter, requireRole, resetBlockedCache } from '../middleware.js';
@@ -73,10 +73,18 @@ async function serviceStates() {
   }));
 }
 
+// SQLite keeps everything in one file: its size is shown against the first table so that the total is right.
+async function sqliteTables() {
+  const size = (await stat(config.sqlitePath)).size;
+  return sqlite.sizes().sort((a, b) => b.rows - a.rows).slice(0, 12).map((t, i) => ({ ...t, bytes: i ? 0 : size }));
+}
+
 router.get('/overview', async (req, res) => {
   const [db, tables, queue, backup, web, services, uploads, priv, backups] = await Promise.all([
-    query("SHOW GLOBAL STATUS WHERE Variable_name IN ('Uptime','Threads_connected')").catch(() => []),
-    query(`SELECT table_name AS name, table_rows AS \`rows\`, data_length + index_length AS bytes
+    isSqlite ? [{ Variable_name: 'Uptime', Value: Math.round(process.uptime()) }, { Variable_name: 'Threads_connected', Value: 1 }]
+      : query("SHOW GLOBAL STATUS WHERE Variable_name IN ('Uptime','Threads_connected')").catch(() => []),
+    isSqlite ? sqliteTables()
+      : query(`SELECT table_name AS name, table_rows AS \`rows\`, data_length + index_length AS bytes
       FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY bytes DESC LIMIT 12`),
     one(`SELECT (SELECT COUNT(*) FROM notifications WHERE status = 'queued') AS queued,
       (SELECT COUNT(*) FROM notifications WHERE status = 'failed') AS failed,

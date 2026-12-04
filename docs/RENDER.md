@@ -1,69 +1,81 @@
 # Deploying on Render
 
-[render.yaml](../render.yaml) describes the whole setup, so Render creates it in one go.
+| Where | Database |
+|---|---|
+| Your computer (localhost) | MySQL, as before (`DB_CLIENT=mysql`, the default) |
+| Render | SQLite: one file, `/data/pawil.sqlite`, on the web service's disk |
 
-| Service | What it is | Disk |
-|---|---|---|
-| `pawil-web` (web service) | Website and API in one container, built from [Dockerfile](../Dockerfile) | `/data`: uploaded pictures, private files, backups |
-| `pawil-db` (private service) | MySQL 8, from [mysql.Dockerfile](../deploy/render/mysql.Dockerfile). Not reachable from the internet | `/var/lib/mysql` |
+There is one Render service, `pawil-web`: the website and API in one container, built from [Dockerfile](../Dockerfile). [src/sqlite.js](../api/src/sqlite.js) translates the API's MySQL queries and [schema.sql](../api/src/schema.sql) for SQLite, so there is one copy of each.
 
-Render has no managed MySQL and only attaches disks to paid services, so **both services need a paid plan**. Check current prices at render.com/pricing.
+**The service needs a disk at `/data`, and Render only attaches disks to paid services.** Without it the site starts, but the database and uploads are erased at every deploy or restart (the log shows a warning).
 
-On every start, [start.mjs](../deploy/render/start.mjs) waits for the database, updates the tables, fills the database **only if it is empty**, then runs the API and the web server.
+On every start, [start.mjs](../deploy/render/start.mjs) updates the tables, fills the database **only if it is empty**, then runs the API and the web server.
 
 ## 1. Put the code on GitHub
 ```bash
 git add -A
-git commit -m "Add Render deployment"
-git push origin main        # use your branch name if it is not main
+git commit -m "Use SQLite on Render"
+git push origin main
 ```
-`.env` files, backups, private files and `documents/` are excluded by `.gitignore`.
+`.env` files, databases, backups, private files and `documents/` are excluded by `.gitignore`.
 
-## 2. Create the services
-1. In Render: **New > Blueprint**, connect the repository, and accept `render.yaml`.
-2. Fill in the values Render asks for:
+## 2. Create the service
+**New service:** in Render choose **New > Blueprint**, connect the repository and accept [render.yaml](../render.yaml). It creates the disk and the secrets. Enter `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 12 characters) and `TURNSTILE_SECRET` when asked.
 
-| Value | Notes |
+**A web service you already created by hand** does not read `render.yaml`. Set these in its dashboard:
+
+| Where | Setting |
 |---|---|
-| `ADMIN_EMAIL` | The first administrator |
-| `ADMIN_PASSWORD` | At least 12 characters. A weak one stops the first start (see the logs) |
-| `TURNSTILE_SECRET` | From Cloudflare Turnstile. Without it the website's forms return an error. Enter the matching site key in Dashboard > Settings |
+| Settings | Runtime Docker, health check path `/api/health` |
+| Disks | Mount path `/data`, 5 GB (needs a paid plan) |
+| Environment | `DB_CLIENT` = `sqlite`, `SQLITE_PATH` = `/data/pawil.sqlite` |
+| Environment | `JWT_SECRET`, `DATA_KEY`, `INTERNAL_SECRET`: three different random strings of 32 characters or more |
+| Environment | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TURNSTILE_SECRET` |
+| Environment | Remove any `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` |
 
-3. Apply. The first deploy takes several minutes. "Waiting for MySQL" in the log is normal while the database starts.
+Without `TURNSTILE_SECRET` the website's forms return an error. Enter the matching site key in Dashboard > Settings.
 
 ## 3. Straight after the first deploy
 - Sign in at `https://<your-service>.onrender.com/pvl` and scan the QR code with an authenticator app.
-- Copy `DATA_KEY` from `pawil-web` > **Environment** into your password manager. Without it, backups and two-factor secrets cannot be read.
+- Keep a copy of `DATA_KEY` in your password manager. Without it, backups and two-factor secrets cannot be read.
 - Delete `ADMIN_PASSWORD` from the environment.
 
 ### Check visitor addresses
-Open **Dashboard > Security** and compare "Your address" with what a site such as whatismyipaddress.com shows. The sign-in limits and blocked addresses depend on it. If they differ, set `WEB_TRUST_PROXY` to `2` (then `3`) on `pawil-web` until they match. Go no higher than needed: too high a number lets visitors fake their address. Leave `TRUST_PROXY` at `1`.
+Open **Dashboard > Security** and compare "Your address" with what a site such as whatismyipaddress.com shows. The sign-in limits and blocked addresses depend on it. If they differ, set `WEB_TRUST_PROXY` to `2` (then `3`) until they match. Go no higher than needed: too high a number lets visitors fake their address. Leave `TRUST_PROXY` at `1`.
 
 ## 4. Your own domain
-1. `pawil-web` > **Settings > Custom Domains**: add the domain and create the DNS records Render shows. Do not change the MX (email) records.
+1. **Settings > Custom Domains**: add the domain and create the DNS records Render shows. Do not change the MX (email) records.
 2. Add the environment variable `SITE_URL` = `https://pawilventures.com` (the exact address visitors use) and redeploy.
 
-Until `SITE_URL` is set, the `onrender.com` address is used. If it does not match the address in the browser, sign-in and forms answer "Request rejected".
+If `SITE_URL` does not match the address in the browser, sign-in and forms answer "Request rejected".
 
-## 5. Bring over content from your computer (optional)
-The new site starts with the content that comes with the code. Edits made in your local dashboard, and pictures you uploaded there, are not in Git. To move them:
-1. Set `DATA_KEY` on `pawil-web` to the value in your local `api/.env`, and redeploy. Do this before signing in for the first time.
-2. Locally: `cd api && npm run backup`. This writes a file in `api/backups/`.
-3. Copy that file to `/data/backups/`, and the contents of `api/uploads/media/` and `api/uploads/avatars/` to the same folders under `/data/uploads/`. See Render's documentation on transferring files to a disk.
-4. In `pawil-web` > **Shell**: `cd /app/api && node src/cli/restore.js /data/backups/<file> --yes`, then restart the service.
+## 5. Copy the data on your computer to Render
+The two databases are **not synchronised automatically**. This command copies your computer's data to the live site, one way, whenever you run it:
 
-Restoring **replaces** the database, including users, with your local one. Remove any test users and test enquiries locally first.
+```bash
+node scripts/push-to-render.mjs <ssh-address> --yes
+```
+
+> **It replaces everything in the live database**, including enquiries, bookings, subscribers, users and dashboard edits made on the live site since the last copy. It takes a backup of the live database first, but does not merge. Once real visitors use the site, check the live dashboard before copying.
+
+Before the first run:
+1. Set `DATA_KEY` on Render to the value in your local `api/.env`, and redeploy.
+2. Add your SSH public key in Render (Account Settings > SSH Public Keys). The `<ssh-address>` is under the service's **Connect > SSH**, such as `srv-xxxx@ssh.frankfurt.render.com`.
+3. Have your local MySQL running. Remove test users and test enquiries from it.
+
+Afterwards restart the service in Render and sign in again. The command copies the database, private files, and pictures uploaded in your local dashboard.
 
 ## Day to day
 - **Deploys:** every push to the connected branch deploys. Because of the disk, the site is offline for a short moment during each deploy, and it runs as a single instance.
 - **Settings:** change environment variables in Render. Anything saved in Dashboard > Settings > Environment is lost at the next deploy. Email, WhatsApp, AI and chat settings saved in the dashboard are kept in the database.
-- **Server panel:** "Restart the API" works. Restarting other services is done in Render.
-- **Backups:** the nightly backup stays on the same disk as the files. Download copies regularly from Dashboard > Security, and keep a copy of the uploaded pictures elsewhere. It does not include uploaded pictures.
-- **Forgotten password:** in the shell, `cd /app/api && node src/cli/reset-admin.js you@example.com "A-long-new-password"`.
-- **Memory:** both services start on the smallest paid size. If the log shows "out of memory", choose a larger plan and update `plan:` in `render.yaml`.
+- **Backups:** the nightly backup stays on the same disk as the database. Download copies regularly from Dashboard > Security, and keep a copy of the uploaded pictures elsewhere. It does not include uploaded pictures.
+- **Forgotten password:** in the Render shell, `cd /app && node deploy/render/with-env.mjs src/cli/reset-admin.js you@example.com "A-long-new-password"`.
+- **Changing the database code:** write queries for MySQL as usual. If you use a MySQL feature SQLite lacks, add it to [src/sqlite.js](../api/src/sqlite.js), and test both.
+
+## Going back to MySQL on a server
+Set `DB_CLIENT=mysql` and the `DB_*` variables. For a MySQL private service on Render, restore the commented-out lines in [render.yaml](../render.yaml) (it uses [mysql.Dockerfile](../deploy/render/mysql.Dockerfile)).
 
 ## Try the image on your computer
 ```bash
 docker build -t pawil-web .
-docker build -t pawil-db -f deploy/render/mysql.Dockerfile deploy/render
 ```

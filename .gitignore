@@ -12,6 +12,7 @@ service-account*.json
 
 # Personal data and generated files
 api/private/
+api/data/
 api/backups/
 api/uploads/media/
 *.backup

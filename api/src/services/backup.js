@@ -4,12 +4,13 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { config } from '../config.js';
-import { insert, pool, query } from '../db.js';
+import { insert, isSqlite, pool, query, sqlite } from '../db.js';
 import { decrypt, encrypt } from '../lib/util.js';
 
 const SKIP = new Set(['backups', 'analytics_cache', 'sessions']);
 
 async function tableNames() {
+  if (isSqlite) return sqlite.tables().filter((n) => !SKIP.has(n));
   const rows = await query(
     "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'");
   return rows.map((r) => r.name).filter((n) => !SKIP.has(n));
@@ -51,6 +52,16 @@ export async function readBackup(file) {
 /** Replaces all rows in the backed-up tables. Run against a migrated database. */
 export async function restoreBackup(file) {
   const dump = await readBackup(file);
+  if (isSqlite) sqlite.replaceTables(dump.tables);
+  else await replaceMysqlTables(dump);
+  await mkdir(config.privateDir, { recursive: true });
+  for (const [name, data] of Object.entries(dump.files)) {
+    await writeFile(path.join(config.privateDir, path.basename(name)), Buffer.from(data, 'base64'));
+  }
+  return Object.fromEntries(Object.entries(dump.tables).map(([k, v]) => [k, v.length]));
+}
+
+async function replaceMysqlTables(dump) {
   const connection = await pool.getConnection();
   try {
     const [generated] = await connection.query(
@@ -83,9 +94,4 @@ export async function restoreBackup(file) {
   } finally {
     connection.release();
   }
-  await mkdir(config.privateDir, { recursive: true });
-  for (const [name, data] of Object.entries(dump.files)) {
-    await writeFile(path.join(config.privateDir, path.basename(name)), Buffer.from(data, 'base64'));
-  }
-  return Object.fromEntries(Object.entries(dump.tables).map(([k, v]) => [k, v.length]));
 }

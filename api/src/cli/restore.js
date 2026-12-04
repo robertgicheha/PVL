@@ -7,7 +7,7 @@ import { restoreBackup } from '../services/backup.js';
 
 const [file, confirm] = process.argv.slice(2);
 if (!file || confirm !== '--yes') {
-  console.log(`Usage: npm run restore -- <file> --yes\nThis replaces all data in database "${config.db.database}".`);
+  console.log(`Usage: npm run restore -- <file> --yes\nThis replaces all data in database "${config.dbClient === 'sqlite' ? config.sqlitePath : config.db.database}".`);
   process.exit(1);
 }
 console.table(await restoreBackup(path.resolve(file)));

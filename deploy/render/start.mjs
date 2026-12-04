@@ -1,8 +1,8 @@
 // Starts the website inside its container (Render, or any other Docker host):
-//   1. prepares the persistent disk,  2. waits for MySQL,  3. creates or updates the tables,
+//   1. prepares the persistent disk,  2. waits for MySQL (not needed for SQLite),  3. creates or updates the tables,
 //   4. fills an empty database,       5. runs the API and the public web server together.
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, mkdirSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,11 @@ process.env.SITE_URL ||= process.env.RENDER_EXTERNAL_URL || `http://localhost:${
 process.env.NODE_ENV ||= 'production';
 
 // ── The disk ──
+// Without a disk the site still starts, but everything written to it (with SQLite, the whole database) is lost at
+// the next deploy or restart. Say so clearly in the log.
+if (process.env.RENDER && !readFileSync('/proc/mounts', 'utf8').includes(` ${data} `)) {
+  console.warn(`WARNING: no disk is attached at ${data}. Data and uploads will be ERASED at the next deploy or restart.`);
+}
 for (const name of ['uploads', 'private', 'backups']) mkdirSync(path.join(data, name), { recursive: true });
 // Pictures that come with the code. Files already on the disk are never overwritten.
 cpSync(path.join(apiDir, 'uploads-seed'), path.join(data, 'uploads'), { recursive: true, force: false });
@@ -37,25 +42,28 @@ const finish = (child) => new Promise((resolve, reject) => {
 
 // ── The database ──
 const { config } = await import('../../api/src/config.js');
-const mysql = createRequire(path.join(apiDir, 'package.json'))('mysql2/promise');
-async function connect() {
+async function waitForMysql() {
+  const mysql = createRequire(path.join(apiDir, 'package.json'))('mysql2/promise');
   // A new MySQL service needs a minute or two before it accepts connections.
   for (let attempt = 1; ; attempt += 1) {
-    try { return await mysql.createConnection({ ...config.db, connectTimeout: 5000 }); } catch (error) {
+    try { return await (await mysql.createConnection({ ...config.db, connectTimeout: 5000 })).end(); } catch (error) {
       if (attempt >= 60) throw new Error(`MySQL at ${config.db.host}:${config.db.port} could not be reached: ${error.message}`);
       if (attempt % 5 === 1) console.log(`Waiting for MySQL at ${config.db.host}:${config.db.port} (${error.code || error.message})`);
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
 }
-(await connect()).end();
+if (config.dbClient === 'sqlite') console.log(`Using SQLite at ${config.sqlitePath}`);
+else await waitForMysql();
 await finish(run(apiDir, 'src/migrate.js'));
 
-const check = await connect();
-const [[found]] = await check.query('SELECT (SELECT COUNT(*) FROM services) AS services, (SELECT COUNT(*) FROM users) AS users');
-await check.end();
 // Only an empty database is filled, so that anything deleted in the dashboard stays deleted.
-if (!found.services || !found.users) await finish(run(apiDir, 'src/seed.js'));
+const needsSeed = await new Promise((resolve, reject) => {
+  const child = run(apiDir, 'src/cli/needs-seed.js');
+  child.on('error', reject);
+  child.on('exit', (code) => (code === 0 || code === 10 ? resolve(code === 10) : reject(new Error(`needs-seed stopped with code ${code}`))));
+});
+if (needsSeed) await finish(run(apiDir, 'src/seed.js'));
 
 // ── The website ──
 let stopping = false;

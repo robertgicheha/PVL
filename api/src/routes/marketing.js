@@ -1,7 +1,7 @@
 // Dashboard API for the CRM and marketing module: contacts, lists, campaigns, automations,
 // conversations and the AI writing assistant.
 import { Router } from 'express';
-import { insert, one, query, update } from '../db.js';
+import { insert, one, query, update, isSqlite } from '../db.js';
 import { limiter, requireRole } from '../middleware.js';
 import { cleanHtml, clip, HttpError, isEmail, normalisePhone, sqlDate, token } from '../lib/util.js';
 import { aiConfigured, generate } from '../services/ai.js';
@@ -52,7 +52,8 @@ router.get('/contacts', async (req, res) => {
     query(`SELECT c.id, c.name, c.email, c.phone, c.company, c.email_status, c.wa_opt_in, c.tags, c.source, c.last_activity_at, c.created_at
       FROM contacts c WHERE ${where.join(' AND ')} ORDER BY c.id DESC LIMIT 50 OFFSET ?`, [...params, (page - 1) * 50]),
     one(`SELECT COUNT(*) AS total FROM contacts c WHERE ${where.join(' AND ')}`, params),
-    query("SELECT DISTINCT t.tag FROM contacts c, JSON_TABLE(c.tags, '$[*]' COLUMNS (tag VARCHAR(40) PATH '$')) t ORDER BY t.tag LIMIT 200"),
+    query(isSqlite ? 'SELECT DISTINCT t.value AS tag FROM contacts c, json_each(c.tags) t ORDER BY tag LIMIT 200'
+      : "SELECT DISTINCT t.tag FROM contacts c, JSON_TABLE(c.tags, '$[*]' COLUMNS (tag VARCHAR(40) PATH '$')) t ORDER BY t.tag LIMIT 200"),
   ]);
   res.json({ rows, total: total.total, page, pages: Math.max(1, Math.ceil(total.total / 50)), tags: tags.map((t) => t.tag) });
 });

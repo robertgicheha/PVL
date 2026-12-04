@@ -1,7 +1,11 @@
 import mysql from 'mysql2/promise';
 import { config } from './config.js';
 
-export const pool = mysql.createPool({
+export const isSqlite = config.dbClient === 'sqlite';
+// Loaded only when used: node:sqlite needs Node 24 or newer.
+const sqlite = isSqlite ? (await import('./sqlite.js')).openSqlite(config.sqlitePath) : null;
+
+export const pool = isSqlite ? { end: async () => sqlite.close() } : mysql.createPool({
   ...config.db,
   connectionLimit: 10,
   timezone: 'Z',
@@ -9,12 +13,16 @@ export const pool = mysql.createPool({
   // JSON columns come back already parsed
   jsonStrings: false,
 });
-pool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
+if (!isSqlite) pool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
 
 export async function query(sql, params = []) {
+  if (isSqlite) return sqlite.run(sql, params);
   const [rows] = await pool.query(sql, params);
   return rows;
 }
+
+/** SQLite-only operations (schema, restore, sizes); null when MySQL is used. */
+export { sqlite };
 
 export async function one(sql, params = []) {
   const rows = await query(sql, params);

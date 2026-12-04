@@ -10,6 +10,7 @@ web/dist
 **/*.log
 **/*.backup
 api/private
+api/data
 api/backups
 api/uploads/media
 api/uploads/avatars

@@ -23,6 +23,9 @@ export const config = {
   port: Number(env.PORT || 4000),
   siteUrl: (env.SITE_URL || 'http://localhost:3000').replace(/\/$/, ''),
   trustProxy: Number(env.TRUST_PROXY ?? 1),
+  // 'mysql' (default, localhost) or 'sqlite' (Render, which has no MySQL).
+  dbClient: env.DB_CLIENT || (env.RENDER ? 'sqlite' : 'mysql'),
+  sqlitePath: path.resolve(ROOT, env.SQLITE_PATH || path.join(env.DATA_DIR || 'data', 'pawil.sqlite')),
   db: {
     host: env.DB_HOST || '127.0.0.1',
     port: Number(env.DB_PORT || 3306),

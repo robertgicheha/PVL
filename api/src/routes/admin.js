@@ -115,10 +115,10 @@ router.get('/dashboard', async (req, res) => {
       WHERE b.slot >= UTC_TIMESTAMP() AND b.status <> 'cancelled' ORDER BY b.slot LIMIT 4`),
     query("SELECT id, ref, name, follow_up_at FROM leads WHERE stage NOT IN ('won','lost') AND follow_up_at IS NOT NULL ORDER BY follow_up_at LIMIT 5"),
     query(`SELECT * FROM (
-      (SELECT 'lead' AS kind, CONCAT(name, ' sent a ', type, ' enquiry') AS text, created_at AS at FROM leads ORDER BY id DESC LIMIT 6)
-      UNION ALL (SELECT 'booking', CONCAT(l.name, ' asked for a ', REPLACE(b.kind, '_', ' ')), l.created_at FROM bookings b JOIN leads l ON l.id = b.lead_id ORDER BY b.id DESC LIMIT 4)
-      UNION ALL (SELECT 'subscriber', 'New newsletter signup', created_at FROM subscribers ORDER BY id DESC LIMIT 4)
-      UNION ALL (SELECT 'problem', CONCAT('Undelivered ', IF(channel = 'email', 'email', 'WhatsApp'), ' message'), created_at FROM notifications WHERE status IN ('failed','skipped') ORDER BY id DESC LIMIT 3)
+      SELECT * FROM (SELECT 'lead' AS kind, CONCAT(name, ' sent a ', type, ' enquiry') AS text, created_at AS at FROM leads ORDER BY id DESC LIMIT 6) AS a
+      UNION ALL SELECT * FROM (SELECT 'booking', CONCAT(l.name, ' asked for a ', REPLACE(b.kind, '_', ' ')), l.created_at FROM bookings b JOIN leads l ON l.id = b.lead_id ORDER BY b.id DESC LIMIT 4) AS b
+      UNION ALL SELECT * FROM (SELECT 'subscriber', 'New newsletter signup', created_at FROM subscribers ORDER BY id DESC LIMIT 4) AS c
+      UNION ALL SELECT * FROM (SELECT 'problem', CONCAT('Undelivered ', IF(channel = 'email', 'email', 'WhatsApp'), ' message'), created_at FROM notifications WHERE status IN ('failed','skipped') ORDER BY id DESC LIMIT 3) AS d
     ) AS feed ORDER BY at DESC LIMIT 5`),
   ]);
 

@@ -2,10 +2,14 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import mysql from 'mysql2/promise';
 import { config, ROOT } from './config.js';
+import { isSqlite, sqlite } from './db.js';
 
 const sql = await readFile(path.join(ROOT, 'src', 'schema.sql'), 'utf8');
-const connection = await mysql.createConnection({ ...config.db, multipleStatements: true });
-await connection.query(sql);
+const connection = isSqlite
+  ? { query: async (text, params) => [sqlite.run(text, params)], end: async () => sqlite.close() }
+  : await mysql.createConnection({ ...config.db, multipleStatements: true });
+if (isSqlite) sqlite.applySchema(sql);
+else await connection.query(sql);
 // Databases created before these columns existed: add them (CREATE TABLE IF NOT EXISTS will not).
 const hero = [['hero_image', 'VARCHAR(300)'], ['hero_image_alt', 'VARCHAR(300)']];
 const extra = { users: [['job_title', 'VARCHAR(120)'], ['location', 'VARCHAR(120)'], ['avatar', 'VARCHAR(300)']], leads: [['county', 'VARCHAR(60)'], ['town', 'VARCHAR(80)']], testimonials: [['rating', 'TINYINT NOT NULL DEFAULT 0']], services: hero, locations: hero, industries: hero, pages: [['eyebrow', 'VARCHAR(120)'], ['hero_image', 'VARCHAR(300)'], ['hero_image_alt', 'VARCHAR(300)'],
@@ -16,6 +20,10 @@ extra.posts = seoExtra;
 extra.blog_plan = [['fixed', 'TINYINT(1) NOT NULL DEFAULT 0'], ['image_mode', 'VARCHAR(10)']];
 for (const [table, columns] of Object.entries(extra)) {
   for (const [name, type] of columns) {
+    if (isSqlite) {
+      if (!sqlite.hasColumn(table, name)) sqlite.addColumn(table, name, type);
+      continue;
+    }
     const [found] = await connection.query(
       'SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?', [table, name]);
     if (!found.length) await connection.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${name}\` ${type}`);
@@ -36,4 +44,4 @@ await connection.query(`INSERT IGNORE INTO contacts (name, phone, source, token,
   SELECT name, phone, 'Website enquiry', LOWER(HEX(RANDOM_BYTES(16))), JSON_ARRAY('lead'), created_at FROM leads
   WHERE phone IS NOT NULL AND phone <> '' AND (email IS NULL OR email = '')`);
 await connection.end();
-console.log(`Schema applied to ${config.db.database}`);
+console.log(`Schema applied to ${isSqlite ? config.sqlitePath : config.db.database}`);

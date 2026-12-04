@@ -182,8 +182,8 @@ export async function prepareRow(rowId, { force = false, approve = false } = {})
 
 /** Runs from the scheduler every minute: prepares what is due and marks finished posts as published. */
 export async function runBlogPoster() {
-  await query(`UPDATE blog_plan b JOIN posts p ON p.id = b.post_id SET b.status = 'published'
-    WHERE b.status = 'ready' AND p.status = 'published' AND p.publish_at <= UTC_TIMESTAMP()`);
+  await query(`UPDATE blog_plan SET status = 'published' WHERE status = 'ready'
+    AND post_id IN (SELECT id FROM posts WHERE status = 'published' AND publish_at <= UTC_TIMESTAMP())`);
   const schedule = await getSchedule();
   if (!schedule.enabled) return;
   const due = await one(`SELECT id FROM blog_plan WHERE post_id IS NULL AND slot_at IS NOT NULL
