@@ -170,4 +170,7 @@ app.get('/{*page}', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.listen(Number(process.env.PORT) || 3000, process.env.HOST || '127.0.0.1', () => console.log(`pawil-web on ${process.env.PORT || 3000}`));
+app.listen(Number(process.env.PORT) || 3000, process.env.HOST || '127.0.0.1', (error) => {
+  if (error) throw error;
+  console.log(`pawil-web on ${process.env.PORT || 3000}`);
+});

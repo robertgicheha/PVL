@@ -12,9 +12,15 @@ const apiDir = path.join(root, 'api');
 const webDir = path.join(root, 'web');
 const data = process.env.DATA_DIR || '/data';
 const publicPort = process.env.PORT || '10000';
-const apiPort = process.env.API_PORT || '4000';
+// The API is only reached from inside the container. It must not share the public port, whatever PORT is set to.
+const apiPort = [process.env.API_PORT, '4000', '4001'].find((port) => port && port !== publicPort);
 
 // Render gives the public address itself. Set SITE_URL once the site has its own domain.
+// An address of this computer, copied over from a local .env file, would make sign-in and forms fail.
+if (process.env.RENDER_EXTERNAL_URL && /\/\/(localhost|127\.0\.0\.1)\b/.test(process.env.SITE_URL || '')) {
+  console.warn(`WARNING: ignoring SITE_URL=${process.env.SITE_URL} and using ${process.env.RENDER_EXTERNAL_URL}. Remove SITE_URL in Render.`);
+  delete process.env.SITE_URL;
+}
 process.env.SITE_URL ||= process.env.RENDER_EXTERNAL_URL || `http://localhost:${publicPort}`;
 process.env.NODE_ENV ||= 'production';
 
