@@ -15,6 +15,8 @@ import { readPlace } from '../lib/geo.js';
 import { addToList, defaultList, logActivity, unsubscribeContact, upsertContact } from '../services/crm.js';
 import { fireTrigger } from '../services/automations.js';
 import { alertTeam, notify } from '../services/notify.js';
+import { alert } from '../services/alerts.js';
+import { countDaily, linkVisitor, recordConsent, recordPageview } from '../services/visitors.js';
 
 const router = Router();
 const formLimit = limiter(8, 10);
@@ -89,6 +91,7 @@ async function createLead(req, type, extra) {
     message: clip(req.body.message, 4000) || null,
     budget: clip(req.body.budget, 80) || null,
     details: extra.details ? JSON.stringify(extra.details) : null,
+    visitor_id: /^[\w-]{8,64}$/.test(String(req.body.visitorId || '')) ? String(req.body.visitorId) : null,
   };
   const id = await insert('leads', data);
   // Every enquiry becomes (or updates) a CRM contact. This is not marketing consent.
@@ -96,6 +99,7 @@ async function createLead(req, type, extra) {
     .then(async (found) => {
       if (!found) return;
       await logActivity(found.contact.id, 'lead', `${type} enquiry ${data.ref}`);
+      await linkVisitor(data.visitor_id, found.contact.id);
       await fireTrigger('lead_created', found.contact.id, {});
       if (type === 'booking') await fireTrigger('booking_created', found.contact.id, {});
     }).catch((error) => console.error('crm', error.message));
@@ -106,6 +110,12 @@ async function createLead(req, type, extra) {
     `Open: ${config.siteUrl}/admin/leads?id=${id}`,
   ];
   await alertTeam(`New ${type} enquiry from ${data.name}`, lines.join('\n'), id);
+  if (type !== 'booking') { // bookings get their own notification once the time is saved
+    await alert('lead_new', {
+      title: `New ${type} enquiry from ${data.name}`, body: data.message ? clip(data.message, 300) : `${data.service || 'No service chosen'}${data.location ? `, ${data.location}` : ''}.`,
+      link: `/admin/leads?id=${id}`, meta: { Reference: data.ref, Name: data.name, Phone: data.phone ? `+${data.phone}` : '', Email: data.email, Service: data.service, Location: data.location, Page: data.page, Source: data.source },
+    });
+  }
   if (data.email) {
     await notify({
       channel: 'email', recipient: data.email, leadId: id,
@@ -137,6 +147,28 @@ router.get('/slots', trackLimit, async (req, res) => {
   res.json(slots.filter((s) => !busy.has(s.getTime())).map((s) => s.toISOString()));
 });
 
+// A comment on a blog post. It waits for approval (status 'draft') and the team is notified.
+router.post('/comments', formLimit, async (req, res) => {
+  if (!(await human(req))) return res.json({ ok: true });
+  const post = await one("SELECT id, title, slug FROM posts WHERE slug = ? AND status = 'published'", [clip(req.body.slug, 190)]);
+  if (!post) throw new HttpError(404, 'That article was not found');
+  const name = clip(req.body.name, 120);
+  const email = clip(req.body.email, 190).toLowerCase();
+  const body = clip(req.body.body, 3000);
+  const fields = {};
+  if (!name) fields.name = 'Enter your name';
+  if (email && !isEmail(email)) fields.email = 'Enter a valid email, or leave it empty';
+  if (body.length < 3) fields.body = 'Write your comment';
+  if ((body.match(/https?:\/\//g) || []).length > 2) fields.body = 'Please include no more than two links';
+  if (Object.keys(fields).length) throw new HttpError(400, 'Please check the highlighted fields', fields);
+  const commentId = await insert('comments', { post_id: post.id, name, email: email || null, body, ip: clip(req.ip, 64) });
+  await alert('comment_new', {
+    title: `New comment from ${name} on "${post.title}"`, body: clip(body, 300), link: `/admin/content/comments/${commentId}`,
+    meta: { Article: post.title, Name: name, Email: email, Comment: body, Address: `/blog/${post.slug}` },
+  });
+  res.status(201).json({ ok: true, message: 'Thank you. Your comment will appear once it has been approved.' });
+});
+
 router.post('/bookings', formLimit, async (req, res) => {
   if (!(await human(req))) return res.json({ ref: 'PV-RECEIVED' });
   const contact = contactFields(req.body);
@@ -152,6 +184,10 @@ router.post('/bookings', formLimit, async (req, res) => {
   const lead = await createLead(req, 'booking', { ...contact, details: { kind, slot: slot.toISOString() } });
   try {
     await insert('bookings', { lead_id: lead.id, kind, slot: sqlDate(slot), location: lead.location });
+    await alert('booking_new', {
+      title: `New ${kind === 'consultation' ? 'consultation' : 'site visit'} booked by ${contact.name || 'a visitor'}`, body: `${formatEAT(slot)} (EAT)${lead.location ? `, ${lead.location}` : ''}.`,
+      link: `/admin/leads?id=${lead.id}`, meta: { Reference: lead.ref, Name: contact.name, When: `${formatEAT(slot)} (EAT)`, Kind: kind.replace('_', ' '), Location: lead.location },
+    });
   } catch (error) {
     // Lost a race for the slot: the enquiry stays on file and the team was alerted.
     if (error.code === 'ER_DUP_ENTRY') {
@@ -230,6 +266,7 @@ router.post('/newsletter', formLimit, async (req, res) => {
     const confirmToken = token(24);
     await insert('subscribers', { email, token: confirmToken, page: clip(req.body.page, 300) });
     row = { token: confirmToken };
+    await alert('subscriber_new', { title: `Newsletter sign-up: ${email}`, body: 'Waiting for them to confirm by email.', link: '/admin/subscribers', meta: { Email: email, Page: clip(req.body.page, 300) } });
   } else {
     await update('subscribers', row.id, { status: 'pending' });
   }
@@ -268,17 +305,22 @@ router.post('/newsletter/:action', limiter(20, 10), async (req, res) => {
   res.json({ message: 'Your subscription is confirmed. Thank you.' });
 });
 
+// Cookie banner: each answer is kept as proof of consent and updates the visitor's profile (services/visitors.js).
 router.post('/consent', trackLimit, async (req, res) => {
-  await insert('consent_log', {
-    visitor_id: clip(req.body.visitorId, 64) || token(16),
-    analytics: req.body.analytics ? 1 : 0,
-    marketing: req.body.marketing ? 1 : 0,
-    functional: req.body.functional ? 1 : 0,
-    policy_version: clip(req.body.version, 20) || '1',
-    ip_hash: sha256(`${req.ip}|${config.internalSecret}`),
-    user_agent: clip(req.get('user-agent'), 300),
-  });
-  res.status(201).json({ ok: true });
+  const action = await recordConsent(req, { ...req.body, visitorId: req.body.visitorId || token(16) }, tracking(req.body));
+  res.status(201).json({ ok: true, action });
+});
+
+// The banner was shown, or "Choose categories" opened. Counted per day, nothing about the visitor is kept.
+router.post('/consent/seen', trackLimit, async (req, res) => {
+  await countDaily(req.body.what === 'settings' ? 'settings_opened' : 'shown');
+  res.status(204).end();
+});
+
+// A page view from a visitor who allowed analytics (checked again here).
+router.post('/visit', trackLimit, async (req, res) => {
+  await recordPageview(req.body, tracking(req.body));
+  res.status(204).end();
 });
 
 router.post('/track', trackLimit, async (req, res) => {

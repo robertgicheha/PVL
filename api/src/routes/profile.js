@@ -6,8 +6,12 @@ import { Router } from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
 import { config } from '../config.js';
+import { verify } from '@node-rs/argon2';
 import { one, query, update } from '../db.js';
+import { limiter } from '../middleware.js';
 import { clip, HttpError, token } from '../lib/util.js';
+import { makeRecoveryCodes, readCodes } from './auth.js';
+import { alert } from '../services/alerts.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1 } });
@@ -17,7 +21,7 @@ router.get('/', async (req, res) => {
   const me = req.user.id;
   const sales = req.user.role !== 'editor';
   const [user, counts, enquiries, activity, signins] = await Promise.all([
-    one('SELECT name, email, role, job_title, location, avatar, totp_enabled, created_at FROM users WHERE id = ?', [me]),
+    one('SELECT name, email, username, role, job_title, location, avatar, totp_enabled, recovery_codes, created_at FROM users WHERE id = ?', [me]),
     one(`SELECT
       (SELECT COUNT(*) FROM leads WHERE assigned_to = ?) AS assigned,
       (SELECT COUNT(*) FROM leads WHERE assigned_to = ? AND stage NOT IN ('won','lost') AND follow_up_at IS NOT NULL) AS followUps,
@@ -30,7 +34,9 @@ router.get('/', async (req, res) => {
     query('SELECT entity, entity_id, action, created_at FROM revisions WHERE user_id = ? ORDER BY id DESC LIMIT 8', [me]),
     query('SELECT success, reason, ip, user_agent, created_at FROM login_history WHERE user_id = ? ORDER BY id DESC LIMIT 5', [me]),
   ]);
-  res.json({ user, counts, enquiries, activity, signins });
+  const recoveryLeft = readCodes(user).length;
+  delete user.recovery_codes; // only the number of codes left leaves the server
+  res.json({ user: { ...user, recoveryLeft }, counts, enquiries, activity, signins });
 });
 
 router.put('/', async (req, res) => {
@@ -65,6 +71,16 @@ router.post('/avatar', upload.single('file'), async (req, res) => {
 router.delete('/avatar', async (req, res) => {
   await replaceAvatar(req, null);
   res.json({ ok: true });
+});
+
+// New recovery codes replace the old ones. The password is asked again, so an unattended screen is not enough.
+router.post('/recovery-codes', limiter(5, 15), async (req, res) => {
+  const user = await one('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
+  if (!(await verify(user.password_hash, String(req.body.password || '')))) throw new HttpError(400, 'Password is incorrect', { password: 'Incorrect' });
+  const codes = makeRecoveryCodes();
+  await update('users', req.user.id, { recovery_codes: codes.stored });
+  await alert('recovery_codes', { title: `${req.user.name} made new recovery codes`, body: 'Their old recovery codes no longer work.', link: '/admin/security', actor: req.user, req, meta: { Account: req.user.email } });
+  res.json({ codes: codes.plain });
 });
 
 router.post('/sessions/sign-out-others', async (req, res) => {

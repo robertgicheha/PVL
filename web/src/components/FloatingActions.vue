@@ -8,7 +8,7 @@ const pageName = useState('page-name', () => '');
 const link = computed(() => {
   const service = site.value.services.find((s) => route.path === `/services/${s.slug}`);
   const topic = service ? service.title
-    : route.path.startsWith('/projects/') ? `a project like ${pageName.value || 'the one on your website'}`
+    : route.matched[0]?.path === '/:slug' ? `a project like ${pageName.value || 'the one on your website'}`
       : route.path.startsWith('/blog/') ? 'a topic from your blog'
         : 'your services';
   return whatsappLink(site.value.whatsapp, `Hello Pawil Ventures, I would like to ask about ${topic}.`);

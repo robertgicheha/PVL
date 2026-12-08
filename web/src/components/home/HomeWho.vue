@@ -25,7 +25,7 @@ const image = computed(() => props.home.projects[0]);
       <div v-if="image?.image" class="relative">
         <img :src="image.image" :srcset="imageSet(image.image)" sizes="(min-width: 1024px) 600px, 100vw" :alt="image.image_alt || image.title" loading="lazy" width="1280" height="720" class="aspect-[4/3] w-full rounded-lg object-cover">
         <span class="absolute -top-3 -right-3 hidden size-16 rounded-lg bg-brand-500 sm:block" aria-hidden="true" />
-        <RouterLink :to="`/projects/${image.slug}`" class="absolute right-4 bottom-4 left-4 flex items-center justify-between rounded-md bg-white/95 px-4 py-3 text-sm font-semibold shadow-lg"><span>{{ image.title }}</span><Icon name="arrow" class="size-4 text-brand-700" /></RouterLink>
+        <RouterLink :to="`/${image.slug}`" class="absolute right-4 bottom-4 left-4 flex items-center justify-between rounded-md bg-white/95 px-4 py-3 text-sm font-semibold shadow-lg"><span>{{ image.title }}</span><Icon name="arrow" class="size-4 text-brand-700" /></RouterLink>
       </div>
     </div>
   </div>

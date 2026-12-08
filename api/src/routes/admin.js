@@ -4,33 +4,67 @@ import path from 'node:path';
 import ExcelJS from 'exceljs';
 import { Router } from 'express';
 import multer from 'multer';
-import sharp from 'sharp';
 import { config } from '../config.js';
 import { getSetting, insert, one, query, setSetting, update } from '../db.js';
 import { requireAuth, requireRole, resetBlockedCache } from '../middleware.js';
 import { resources } from '../resources.js';
 import { buildRecord } from '../lib/content.js';
+import { cleanTheme, getTheme, THEME } from '../lib/cmsConfig.js';
 import { LEAD_STAGES } from '../lib/rules.js';
-import { clip, formatEAT, HttpError, isEmail, slugify, sqlDate, token } from '../lib/util.js';
+import { clip, formatEAT, HttpError, isEmail, sqlDate, token } from '../lib/util.js';
 import { runBackup } from '../services/backup.js';
+import { deleteMedia, INCOMING, KINDS, saveImageBuffer, saveUpload } from '../services/files.js';
 import { integrationStatus, refreshAnalytics } from '../services/integrations.js';
+import { announce } from '../services/indexnow.js';
+import { readMetrics, refreshMetrics } from '../services/metrics.js';
 import { alertTeam, channels, notify } from '../services/notify.js';
-import { checkPasswordStrength, hashPassword, securityDefaults } from './auth.js';
+import { checkPasswordStrength, hashPassword, securityDefaults, setupLink } from './auth.js';
+import { emailConfigured, sendMail } from '../services/mailer.js';
 import blogAdmin from './blogAdmin.js';
 import pageBuilder from './pageBuilder.js';
 import profile from './profile.js';
 import studio from './studio.js';
 import cms from './cms.js';
 import serverAdmin from './serverAdmin.js';
-import { monthlyReport, reportText } from '../services/report.js';
+import { emailReportPdf, monthlyReport, reportText } from '../services/report.js';
+import { reportPdf } from '../services/reportPdf.js';
 import marketing from './marketing.js';
+import consentAdmin from './consentAdmin.js';
 import { PUBLIC_SITE_KEYS } from './public.js';
 import runtimeSettings from './runtimeSettings.js';
+import alerts from './alerts.js';
+import systemSummary from './systemSummary.js';
+import { alert } from '../services/alerts.js';
 
 const router = Router();
 router.use(requireAuth);
 
+// Every saved change to settings, the CMS blocks, security, blocked IPs and the server becomes a notification once it succeeds.
+const WATCHED = [
+  [/^\/settings\/([\w-]+)/, 'settings_changed', (m) => `${m[1].replace(/-/g, ' ')} settings`],
+  [/^\/security$/, 'settings_changed', () => 'security settings'],
+  [/^\/blocked-ips/, 'settings_changed', () => 'blocked IP addresses'],
+  [/^\/cms\/([\w-]+)/, 'content_updated', (m) => `website ${m[1].replace(/-/g, ' ')}`],
+  [/^\/server\/(backup|restart-api|services|housekeeping|cache)/, 'system', (m) => `server: ${m[1].replace(/-/g, ' ')}`],
+  [/^\/backups$/, 'system', () => 'a backup'],
+];
+router.use((req, res, next) => {
+  if (req.method === 'GET' || /\/(test|verify|check)$/.test(req.path)) return next();
+  const hit = WATCHED.map(([re, type, what]) => [req.path.match(re), type, what]).find(([m]) => m);
+  if (hit) {
+    res.on('finish', () => {
+      if (res.statusCode >= 400 || !req.user) return;
+      const [m, type, what] = hit;
+      const verb = type === 'system' ? 'ran' : req.method === 'DELETE' ? 'removed from' : 'changed';
+      alert(type, { title: `${req.user.name} ${verb} ${what(m)}`, body: `${req.method} ${req.originalUrl.replace(/\?.*/, '')}`, link: type === 'system' ? '/admin/server' : type === 'content_updated' ? '/admin/home-page' : req.path.startsWith('/security') || req.path.startsWith('/blocked') ? '/admin/security' : '/admin/settings', actor: req.user, req, meta: { By: req.user.name, Address: req.originalUrl.replace(/\?.*/, '') } });
+    });
+  }
+  next();
+});
+router.use('/alerts', alerts);
+router.use('/system-summary', requireRole(), systemSummary);
 router.use('/marketing', marketing);
+router.use('/consent', consentAdmin);
 router.use('/blog', blogAdmin);
 router.use('/page-builder', pageBuilder);
 router.use('/profile', profile);
@@ -42,9 +76,15 @@ router.get('/report', requireRole('sales', 'editor'), async (req, res) => {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 7);
   res.json(await monthlyReport(month));
 });
+router.get('/report/pdf', requireRole('sales', 'editor'), async (req, res) => {
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 7);
+  const pdf = await reportPdf(month);
+  res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="pawil-website-report-${month}.pdf"`, 'Cache-Control': 'no-store' }).send(pdf);
+});
 router.post('/report/email', requireRole('sales', 'editor'), async (req, res) => {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.body.month || '') ? req.body.month : new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 7);
   await alertTeam(`Website report: ${month}`, reportText(await monthlyReport(month)));
+  await emailReportPdf(month).catch((e) => { if (e.constructor.name !== 'NotConfigured') throw e; }); // without SMTP the text alert is queued as before
   res.json({ ok: true });
 });
 router.use('/settings', runtimeSettings);
@@ -52,6 +92,8 @@ router.use('/settings', runtimeSettings);
 const adminOnly = requireRole();
 const sales = requireRole('sales');
 const editor = requireRole('editor');
+// Editors can look at enquiries, bookings and sign-ups; only sales staff and admins change them.
+const view = requireRole('sales', 'editor');
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024, files: 1 } });
 const id = (req) => Number.parseInt(req.params.id, 10) || 0;
 
@@ -59,7 +101,7 @@ const id = (req) => Number.parseInt(req.params.id, 10) || 0;
 
 router.get('/overview', async (req, res) => {
   const data = { channels: channels() };
-  if (req.user.role !== 'editor') {
+  {
     const [stages, counts, events, upcoming, recent, problems] = await Promise.all([
       query('SELECT stage, COUNT(*) AS total FROM leads GROUP BY stage'),
       one(`SELECT
@@ -93,14 +135,11 @@ router.get('/dashboard', async (req, res) => {
   const previous = sqlDate(start - days * 86400000);
   const keys = Array.from({ length: days }, (_, i) => dayKey(start + i * 86400000));
   const data = { days, from: keys[0], to: keys.at(-1), previousFrom: dayKey(start - days * 86400000), previousTo: dayKey(start - 86400000) };
-  // Enquiries are private: editors see the website content figures only.
-  if (req.user.role === 'editor') {
-    const content = await one(`SELECT
-      (SELECT COUNT(*) FROM projects WHERE status = 'published') AS projects,
-      (SELECT COUNT(*) FROM posts WHERE status = 'published') AS posts,
-      (SELECT COUNT(*) FROM services WHERE status = 'published') AS services`);
-    return res.json({ ...data, content });
-  }
+  // Everyone signed in (admins, editors and sales) sees the same figures; only admins change settings.
+  data.content = await one(`SELECT
+    (SELECT COUNT(*) FROM projects WHERE status = 'published') AS projects,
+    (SELECT COUNT(*) FROM posts WHERE status = 'published') AS posts,
+    (SELECT COUNT(*) FROM services WHERE status = 'published') AS services`);
 
   const daily = (sql) => query(sql, [previous]);
   const [leadRows, bookingRows, clickRows, stages, sources, services, recent, upcoming, followUps, feed] = await Promise.all([
@@ -172,7 +211,13 @@ function resourceFor(req) {
   return { name, resource };
 }
 
-const urlPrefix = { posts: '/blog/', services: '/services/', projects: '/projects/', locations: '/locations/', industries: '/industries/', pages: '/p/' };
+// Projects sit at the top level of the website: /olympic-energy-office.
+const urlPrefix = { posts: '/blog/', services: '/services/', projects: '/', locations: '/locations/', industries: '/industries/', pages: '/p/', downloads: '/downloads/' };
+const LISTS = { posts: '/blog', projects: '/projects', downloads: '/downloads', services: '/services' };
+// Search engines that support IndexNow hear about a published page at once.
+const tellSearchEngines = (name, record) => {
+  if (record.status === 'published' && urlPrefix[name] && !record.noindex) announce([`${urlPrefix[name]}${record.slug}`, LISTS[name], '/sitemap.xml']);
+};
 
 const revise = (req, entity, entityId, action, data) => insert('revisions', {
   entity, entity_id: entityId, user_id: req.user.id, action, data: JSON.stringify(data),
@@ -196,11 +241,32 @@ router.get('/content/:resource/:id/history', async (req, res) => {
     LEFT JOIN users u ON u.id = r.user_id WHERE entity = ? AND entity_id = ? ORDER BY r.id DESC LIMIT 30`, [name, id(req)]));
 });
 
+// Dashboard notification for a content change. A blog post going live (or being scheduled) gets its own kind.
+async function contentAlert(req, name, resource, action, record, recordId, before = null) {
+  // Stored times are UTC; a "YYYY-MM-DD HH:MM:SS" string is read as UTC too.
+  const when = (v) => (v instanceof Date ? v : new Date(/[zZ]$|[+-]\d\d:?\d\d$/.test(String(v)) ? String(v) : `${String(v).replace(' ', 'T')}Z`));
+  const kind = String(resource.label || name).replace(/s$/, '').toLowerCase();
+  const title = record?.[resource.titleField || 'title'] || record?.name || record?.question || `#${recordId}`;
+  const link = action === 'deleted' ? `/admin/content/${name}` : `/admin/content/${name}/${recordId}`;
+  const meta = { Type: resource.label || name, Status: record?.status, 'Publish date': record?.publish_at ? formatEAT(when(record.publish_at)) : undefined, By: req.user.name };
+  if (name === 'posts' && action !== 'deleted' && record.status === 'published' && (!before || before.status !== 'published' || String(before.publish_at) !== String(record.publish_at))) {
+    const later = record.publish_at && when(record.publish_at) > new Date();
+    return alert(later ? 'blog_scheduled' : 'post_published', {
+      title: later ? `Blog post scheduled: ${title}` : `Blog post published: ${title}`,
+      body: later ? `${req.user.name} scheduled it for ${formatEAT(when(record.publish_at))}.` : `${req.user.name} published it on the website.`,
+      link, meta, actor: req.user, req,
+    });
+  }
+  return alert(`content_${action === 'added' ? 'created' : action}`, { title: `${resource.label || name}: ${title} ${action}`, body: `${req.user.name} ${action} this ${kind}.`, link, meta, actor: req.user, req });
+}
+
 router.post('/content/:resource', async (req, res) => {
   const { name, resource } = resourceFor(req);
   const record = buildRecord(resource, req.body);
   const newId = await insert(name, record);
   await revise(req, name, newId, 'create', record);
+  tellSearchEngines(name, record);
+  await contentAlert(req, name, resource, 'added', record, newId);
   res.status(201).json({ id: newId });
 });
 
@@ -220,14 +286,17 @@ router.put('/content/:resource/:id', async (req, res) => {
     await query('INSERT INTO redirects (from_path, to_path) VALUES (?, ?) ON DUPLICATE KEY UPDATE to_path = ?', [from, to, to]);
   }
   await revise(req, name, current.id, 'update', current); // the previous version, for restore
+  tellSearchEngines(name, record);
+  await contentAlert(req, name, resource, 'updated', record, current.id, current);
   res.json({ id: current.id });
 });
 
 router.delete('/content/:resource/:id', async (req, res) => {
-  const { name } = resourceFor(req);
+  const { name, resource } = resourceFor(req);
   const current = await one('SELECT * FROM ?? WHERE id = ?', [name, id(req)]);
   if (!current) throw new HttpError(404, 'Not found');
   await revise(req, name, current.id, 'delete', current);
+  await contentAlert(req, name, resource, 'deleted', current, current.id);
   await query('DELETE FROM ?? WHERE id = ?', [name, current.id]);
   // Do not leave 301s pointing at a page that no longer exists.
   if (urlPrefix[name]) await query('DELETE FROM redirects WHERE to_path = ?', [`${urlPrefix[name]}${current.slug}`]);
@@ -237,33 +306,65 @@ router.delete('/content/:resource/:id', async (req, res) => {
 /* ---------- Media ---------- */
 
 router.get('/media', editor, async (req, res) => {
-  res.json(await query('SELECT * FROM media ORDER BY id DESC LIMIT 200'));
+  res.json(await query("SELECT * FROM media WHERE kind = 'image' ORDER BY id DESC LIMIT 300"));
 });
 
 router.post('/media', editor, upload.single('file'), async (req, res) => {
   const alt = clip(req.body.alt, 300);
   if (!alt) throw new HttpError(400, 'Add a description (alt text) for the image', { alt: 'Required' });
   if (!req.file) throw new HttpError(400, 'Choose an image');
-  const base = `${slugify(path.parse(req.file.originalname).name).slice(0, 60) || 'image'}-${token(4)}`;
-  const folder = path.join(config.uploadDir, 'media');
-  await mkdir(folder, { recursive: true });
-  let size = 0;
-  try {
-    // Re-encoding strips metadata (including GPS) and rejects anything that is not an image.
-    for (const width of [640, 1280]) {
-      const output = await sharp(req.file.buffer, { limitInputPixels: 60e6 }).rotate()
-        .resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
-      await writeFile(path.join(folder, `${base}-${width}.webp`), output);
-      size = output.length;
-    }
-  } catch {
-    throw new HttpError(400, 'That file is not a supported image');
-  }
-  const url = `/uploads/media/${base}-1280.webp`;
-  const mediaId = await insert('media', {
-    filename: `${base}.webp`, url, alt, mime: 'image/webp', size, uploaded_by: req.user.id,
-  });
-  res.status(201).json({ id: mediaId, url, alt });
+  // Re-encoding strips metadata (including GPS) and rejects anything that is not an image.
+  const saved = await saveImageBuffer(req.file.buffer, req.file.originalname, alt, req.user.id, { large: req.body.large === '1' });
+  res.status(201).json(saved);
+});
+
+/* ---------- File manager: pictures, videos, PDFs and documents ---------- */
+
+// Large files are written to disk as they arrive, never held in memory.
+const bigUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, done) => mkdir(INCOMING(), { recursive: true }).then(() => done(null, INCOMING()), done),
+    filename: (req, file, done) => done(null, `${Date.now()}-${token(6)}`),
+  }),
+  limits: { fileSize: 300 * 1024 * 1024, files: 1 },
+});
+
+router.get('/files', editor, async (req, res) => {
+  const where = ['1 = 1'];
+  const params = [];
+  if (KINDS.includes(req.query.kind)) { where.push('kind = ?'); params.push(req.query.kind); }
+  if (req.query.q) { where.push('(alt LIKE ? OR filename LIKE ?)'); const like = `%${clip(req.query.q, 80).replace(/[\\%_]/g, '\\$&')}%`; params.push(like, like); }
+  const [items, counts, total] = await Promise.all([
+    query(`SELECT m.*, u.name AS uploader FROM media m LEFT JOIN users u ON u.id = m.uploaded_by WHERE ${where.join(' AND ')} ORDER BY m.id DESC LIMIT 500`, params),
+    query('SELECT kind, COUNT(*) AS total, SUM(size) AS bytes FROM media GROUP BY kind'),
+    one('SELECT COUNT(*) AS total, SUM(size) AS bytes FROM media'),
+  ]);
+  res.json({ items, counts, total });
+});
+
+router.post('/files', editor, bigUpload.single('file'), async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'Choose a file');
+  res.status(201).json(await saveUpload(req.file, { alt: req.body.alt, userId: req.user.id, large: req.body.large === '1' }));
+});
+
+router.get('/files/:id', editor, async (req, res) => {
+  const row = await one('SELECT * FROM media WHERE id = ?', [id(req)]);
+  if (!row) throw new HttpError(404, 'Not found');
+  res.json(row);
+});
+
+router.patch('/files/:id', editor, async (req, res) => {
+  const alt = clip(req.body.alt, 300);
+  if (!alt) throw new HttpError(400, 'Add a description');
+  await update('media', id(req), { alt });
+  res.json({ ok: true });
+});
+
+router.delete('/files/:id', editor, async (req, res) => {
+  const row = await one('SELECT * FROM media WHERE id = ?', [id(req)]);
+  if (!row) throw new HttpError(404, 'Not found');
+  await deleteMedia(row);
+  res.json({ ok: true });
 });
 
 /* ---------- Leads (CRM) ---------- */
@@ -281,13 +382,13 @@ function leadFilters(req) {
   return { where: where.join(' AND '), params };
 }
 
-router.get('/leads', sales, async (req, res) => {
+router.get('/leads', view, async (req, res) => {
   const { where, params } = leadFilters(req);
   res.json(await query(`SELECT l.*, u.name AS owner FROM leads l LEFT JOIN users u ON u.id = l.assigned_to
     WHERE ${where} ORDER BY l.id DESC LIMIT 500`, params));
 });
 
-router.get('/leads/export.xlsx', sales, async (req, res) => {
+router.get('/leads/export.xlsx', view, async (req, res) => {
   const { where, params } = leadFilters(req);
   const rows = await query(`SELECT l.*, u.name AS owner FROM leads l LEFT JOIN users u ON u.id = l.assigned_to
     WHERE ${where} ORDER BY l.id DESC`, params);
@@ -304,7 +405,7 @@ router.get('/leads/export.xlsx', sales, async (req, res) => {
   res.end();
 });
 
-router.get('/leads/:id', sales, async (req, res) => {
+router.get('/leads/:id', view, async (req, res) => {
   const lead = await one('SELECT * FROM leads WHERE id = ?', [id(req)]);
   if (!lead) throw new HttpError(404, 'Not found');
   const [notes, messages, staff] = await Promise.all([
@@ -338,13 +439,13 @@ router.post('/leads/:id/notes', sales, async (req, res) => {
   res.status(201).json({ ok: true });
 });
 
-router.get('/leads/:id/attachment', sales, async (req, res) => {
+router.get('/leads/:id/attachment', view, async (req, res) => {
   const lead = await one('SELECT ref, attachment FROM leads WHERE id = ?', [id(req)]);
   if (!lead?.attachment) throw new HttpError(404, 'No attachment');
   res.download(path.join(config.privateDir, path.basename(lead.attachment)), `${lead.ref}${path.extname(lead.attachment)}`);
 });
 
-router.get('/bookings', sales, async (req, res) => {
+router.get('/bookings', view, async (req, res) => {
   res.json(await query(`SELECT b.*, l.name, l.phone, l.email, l.ref FROM bookings b
     JOIN leads l ON l.id = b.lead_id ORDER BY b.slot DESC LIMIT 300`));
 });
@@ -364,7 +465,7 @@ router.patch('/bookings/:id', sales, async (req, res) => {
   res.json({ ok: true });
 });
 
-router.get('/subscribers', sales, async (req, res) => {
+router.get('/subscribers', view, async (req, res) => {
   res.json(await query('SELECT id, email, status, created_at, confirmed_at FROM subscribers ORDER BY id DESC LIMIT 1000'));
 });
 
@@ -381,6 +482,14 @@ router.get('/analytics', requireRole('editor', 'sales'), async (req, res) => {
     ...Object.fromEntries(cache.map((r) => [r.k, { ...r.data, fetchedAt: r.fetched_at }])),
     enquirySources: sources, enquiryPages: pages, status,
   });
+});
+
+router.get('/metrics', requireRole('editor', 'sales'), async (req, res) => {
+  res.json(await readMetrics(Number(req.query.days) || 28));
+});
+
+router.post('/metrics/refresh', adminOnly, async (req, res) => {
+  res.json({ errors: await refreshMetrics({ force: true }) });
 });
 
 router.post('/analytics/refresh', adminOnly, async (req, res) => {
@@ -410,7 +519,7 @@ router.post('/geo/mentions', requireRole('editor'), async (req, res) => {
 /* ---------- Users and roles ---------- */
 
 router.get('/users', adminOnly, async (req, res) => {
-  res.json(await query('SELECT id, name, email, role, active, totp_enabled, created_at FROM users ORDER BY name'));
+  res.json(await query('SELECT id, name, email, username, role, active, totp_enabled, setup_pending, created_at FROM users ORDER BY name'));
 });
 
 router.post('/users', adminOnly, async (req, res) => {
@@ -420,7 +529,46 @@ router.post('/users', adminOnly, async (req, res) => {
   if (!['admin', 'editor', 'sales'].includes(req.body.role)) throw new HttpError(400, 'Choose a role');
   checkPasswordStrength(req.body.password);
   const userId = await insert('users', { name, email, role: req.body.role, password_hash: await hashPassword(req.body.password) });
+  await alert('user_invited', { title: `${name} was added as ${req.body.role}`, body: `${req.user.name} created the account with a temporary password.`, link: '/admin/users', meta: { Name: name, Email: email, Role: req.body.role, By: req.user.name }, actor: req.user, req });
   res.status(201).json({ id: userId });
+});
+
+// Adds a person without a password: they get a setup link (emailed when email is set up, and shown here to copy into
+// WhatsApp) and choose their username, password and 2FA themselves on the setup page.
+async function sendSetup(user) {
+  const link = setupLink(user);
+  let emailed = false;
+  if (await emailConfigured()) {
+    emailed = await sendMail({
+      to: user.email,
+      subject: 'Set up your Pawil Ventures dashboard account',
+      text: `Hello ${user.name},\n\nYou have been given ${user.role === 'admin' ? 'an admin' : `an ${user.role}`} account on the Pawil Ventures dashboard. `
+        + 'Open this link to choose your username and password and to turn on two-step sign-in. It works once and expires in 72 hours.\n\n'
+        + `${link}\n\nIf you were not expecting this, ignore this email.`,
+    }).then(() => true).catch((error) => { console.error('setup email', error.message); return false; });
+  }
+  return { link, emailed };
+}
+
+router.post('/users/invite', adminOnly, async (req, res) => {
+  const email = clip(req.body.email, 190).toLowerCase();
+  const name = clip(req.body.name, 120) || email.split('@')[0];
+  if (!isEmail(email)) throw new HttpError(400, 'Enter a valid email', { email: 'Not valid' });
+  if (!['admin', 'editor', 'sales'].includes(req.body.role)) throw new HttpError(400, 'Choose a role');
+  const userId = await insert('users', { name, email, role: req.body.role, password_hash: await hashPassword(token(32)), setup_pending: 1 });
+  await alert('user_invited', { title: `${name} was invited as ${req.body.role}`, body: `${req.user.name} sent a setup link. The account works once they finish setting it up.`, link: '/admin/users', meta: { Name: name, Email: email, Role: req.body.role, By: req.user.name }, actor: req.user, req });
+  res.status(201).json({ id: userId, ...(await sendSetup(await one('SELECT * FROM users WHERE id = ?', [userId]))) });
+});
+
+// A fresh link: for a lost link, or to make someone set up again. Their password and 2FA are cleared and they are signed out.
+router.post('/users/:id/setup-link', adminOnly, async (req, res) => {
+  const user = await one('SELECT * FROM users WHERE id = ?', [id(req)]);
+  if (!user) throw new HttpError(404, 'Not found');
+  if (user.id === req.user.id) throw new HttpError(400, 'Use My profile to change your own password');
+  await update('users', user.id, { password_hash: await hashPassword(token(32)), setup_pending: 1, totp_enabled: 0, totp_secret: null, totp_last_step: null, recovery_codes: null });
+  await endSessions(user.id);
+  await alert('user_changed', { title: `${user.name} must set up their account again`, body: `${req.user.name} made a new setup link. Their password and 2FA were cleared and they were signed out.`, link: '/admin/users', meta: { Account: user.email, By: req.user.name }, actor: req.user, req });
+  res.json(await sendSetup(await one('SELECT * FROM users WHERE id = ?', [user.id])));
 });
 
 const endSessions = (userId) => query(
@@ -443,6 +591,16 @@ router.patch('/users/:id', adminOnly, async (req, res) => {
   await update('users', user.id, changes);
   // Access removal takes effect on the user's next request (SLA: within 1 hour).
   if (changes.active === 0 || changes.password_hash || req.body.reset2fa || req.body.signOut) await endSessions(user.id);
+  const what = [
+    changes.role && changes.role !== user.role && `role changed from ${user.role} to ${changes.role}`,
+    'active' in changes && Number(user.active) !== changes.active && (changes.active ? 'account turned on' : 'account turned off'),
+    changes.password_hash && 'password set by the admin',
+    req.body.reset2fa && '2FA reset',
+    req.body.signOut && 'signed out everywhere',
+  ].filter(Boolean);
+  if (what.length) {
+    await alert(changes.password_hash ? 'password_changed' : 'user_changed', { title: `${user.name}: ${what[0]}`, body: `${req.user.name}: ${what.join(', ')}.`, link: '/admin/users', meta: { Account: user.email, Changes: what.join(', '), By: req.user.name }, actor: req.user, req });
+  }
   res.json({ ok: true });
 });
 
@@ -499,10 +657,15 @@ router.get('/backups/:id', adminOnly, async (req, res) => {
 /* ---------- Settings ---------- */
 
 router.get('/settings', adminOnly, async (req, res) => {
-  const [site, estimator, profile, status] = await Promise.all([
-    getSetting('site', {}), getSetting('estimator', {}), getSetting('companyProfile'), integrationStatus(),
+  const [site, estimator, profile, status, theme] = await Promise.all([
+    getSetting('site', {}), getSetting('estimator', {}), getSetting('companyProfile'), integrationStatus(), getTheme(),
   ]);
-  res.json({ site, estimator, hasProfile: Boolean(profile), status: { ...status, ...(await channels()) } });
+  res.json({ site, estimator, theme, themeDefaults: THEME, hasProfile: Boolean(profile), status: { ...status, ...(await channels()) } });
+});
+
+router.put('/settings/theme', adminOnly, async (req, res) => {
+  await setSetting('theme', cleanTheme(req.body));
+  res.json({ ok: true });
 });
 
 router.put('/settings/site', adminOnly, async (req, res) => {
@@ -512,6 +675,12 @@ router.put('/settings/site', adminOnly, async (req, res) => {
     if (key === 'socials') {
       site.socials = Object.fromEntries(Object.entries(req.body.socials || {})
         .filter(([, v]) => /^https:\/\//.test(v)).map(([k, v]) => [clip(k, 30), clip(v, 300)]));
+    } else if (key === 'mapEmbedUrl') {
+      // The whole <iframe> code from Google Maps > Share > Embed a map may be pasted: keep only its address.
+      const raw = String(req.body[key] || '').trim();
+      const value = (raw.match(/src="([^"]+)"/)?.[1] || raw).replace(/&amp;/g, '&').slice(0, 1500);
+      if (value && !/^https:\/\/www\.google\.com\/maps\/embed\?pb=[\w!.%:*-]+(&[\w=.%-]*)*$/.test(value)) throw new HttpError(400, 'Map: paste the embed code from Google Maps > Share > Embed a map');
+      site[key] = value;
     } else {
       const value = clip(req.body[key], 300);
       if (value && /Url$/.test(key) && !/^https:\/\//.test(value)) throw new HttpError(400, `${key} must start with https://`);

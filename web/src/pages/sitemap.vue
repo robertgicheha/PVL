@@ -1,27 +1,26 @@
 <template>
   <div>
     <!-- ═══════════════ PAGE HERO ═══════════════ -->
-    <section class="relative overflow-hidden border-b border-border bg-background">
-      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 h-full w-full object-cover lg:w-2/3" />
-      <div class="hero-fade-x absolute inset-0"></div>
-      <div class="hero-fade-y absolute inset-0"></div>
-      <div class="relative container mx-auto px-6 max-w-6xl py-12 md:py-20">
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-muted-foreground">
+    <section class="st-hero relative isolate overflow-hidden">
+      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover" />
+      <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
+      <div class="mx-auto w-full max-w-6xl px-6 flex min-h-[22rem] flex-col justify-center py-14 lg:min-h-[26rem]">
+        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-blue-100">
           <ol class="flex flex-wrap gap-2">
             <li><router-link to="/" class="hover:underline underline-offset-2">Home</router-link> /</li>
             <li v-for="([name, to], i) in crumbs" :key="to">
               <router-link v-if="i < crumbs.length - 1" :to="to" class="hover:underline underline-offset-2">{{ name }} /</router-link>
-              <span v-else aria-current="page" class="font-semibold text-foreground">{{ name }}</span>
+              <span v-else aria-current="page" class="font-semibold text-white">{{ name }}</span>
             </li>
           </ol>
         </nav>
-        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-4">{{ banner?.eyebrow }}</span>
-        <h1 class="text-3xl md:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-foreground mb-5 max-w-3xl">Sitemap</h1>
-        <p class="text-foreground text-sm md:text-base leading-relaxed max-w-lg">Find any page on the site.</p>
+        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-[#cfe9fb] mb-4">{{ banner?.eyebrow }}</span>
+        <h1 class="text-3xl md:text-[2.75rem] font-semibold leading-[1.15] tracking-tight text-white mb-5 max-w-3xl">Sitemap</h1>
+        <p class="text-blue-50 text-sm md:text-base leading-relaxed max-w-lg">Find any page on the site.</p>
       </div>
     </section>
     <!-- ═══════════════ ALL PAGES ═══════════════ -->
-    <section class="py-16 md:py-24 bg-background">
+    <section class="py-16 md:py-24 st-light">
       <div class="container mx-auto px-6 max-w-6xl grid gap-10 md:grid-cols-2 lg:grid-cols-3">
         <nav aria-labelledby="sm-main"><h2 id="sm-main" class="text-lg">Main pages</h2>
           <ul class="mt-4 space-y-2 text-sm"><li v-for="[label, to] in main" :key="to"><RouterLink class="link" :to="to">{{ label }}</RouterLink></li></ul>
@@ -35,7 +34,7 @@
           <ul class="mt-4 space-y-2 text-sm"><li v-for="l in site.locations" :key="l.slug"><RouterLink class="link" :to="`/locations/${l.slug}`">{{ l.title }}</RouterLink></li></ul>
         </nav>
         <nav aria-labelledby="sm-proj"><h2 id="sm-proj" class="text-lg">Previous projects</h2>
-          <ul class="mt-4 space-y-2 text-sm"><li v-for="p in projects" :key="p.path"><RouterLink class="link" :to="p.path">{{ titleOf(p.path) }}</RouterLink></li></ul>
+          <ul class="mt-4 space-y-2 text-sm"><li v-for="p in projects" :key="p.path"><RouterLink class="link" :to="p.path">{{ p.title || titleOf(p.path) }}</RouterLink></li></ul>
         </nav>
         <nav aria-labelledby="sm-blog" class="md:col-span-2 lg:col-span-3"><h2 id="sm-blog" class="text-lg">Blog</h2>
           <ul class="mt-4 grid gap-2 text-sm sm:grid-cols-2"><li v-for="p in posts" :key="p.path"><RouterLink class="link" :to="p.path">{{ p.title || titleOf(p.path) }}</RouterLink></li></ul>
@@ -61,7 +60,7 @@ const crumbs = [['Sitemap', '/sitemap']];
 usePageSeo({ title: 'Sitemap | Pawil Ventures', description: 'Every page on the Pawil Ventures website: services, industries, projects, blog and company information.', crumbs });
 
 const posts = computed(() => items.value.filter((i) => i.path.startsWith('/blog/')));
-const projects = computed(() => items.value.filter((i) => i.path.startsWith('/projects/')));
+const projects = computed(() => items.value.filter((i) => /^\/[^/]+$/.test(i.path)));
 const extra = computed(() => items.value.filter((i) => i.path.startsWith('/p/')));
 const titleOf = (path: string) => path.split('/').pop().replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const main = computed(() => [

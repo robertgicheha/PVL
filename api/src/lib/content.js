@@ -1,5 +1,26 @@
 import { cleanHtml, clip, HttpError, normalisePhone, slugify, sqlDate } from './util.js';
 
+// Projects live at the top level (/olympic-energy-office), so they cannot take the address of a page.
+export const RESERVED = new Set(['about', 'why-choose-us', 'industries', 'testimonials', 'services', 'locations', 'projects', 'blog', 'contact',
+  'get-a-quote', 'book-a-visit', 'cost-estimator', 'company-profile', 'faq', 'privacy', 'terms', 'sitemap', 'team', 'downloads', 'admin', 'pvl',
+  'p', 'newsletter', 'api', 'uploads', 'brand', 'assets', 'llms', 'robots', 'search', 'home', 'index']);
+
+const upload = (v) => { const s = clip(v, 300); return s.startsWith('/uploads/') ? s : ''; };
+const pct = (v) => Math.min(100, Math.max(0, Math.round(Number(v) * 10) / 10 || 0));
+
+/** The floor plan studio: the drawing, the pictures and video made from it, and the room labels. */
+export function cleanPlan(raw) {
+  const p = raw && typeof raw === 'object' ? raw : {};
+  return JSON.stringify({
+    file: upload(p.file), drawing: upload(p.drawing), render: upload(p.render), view3d: upload(p.view3d),
+    video: upload(p.video), videoMp4: upload(p.videoMp4), poster: upload(p.poster),
+    wall: Math.min(40, Math.max(1, Number(p.wall) || 6)), threshold: Math.min(250, Math.max(20, Number(p.threshold) || 150)),
+    height: Math.min(120, Math.max(4, Number(p.height) || 36)),
+    rooms: (Array.isArray(p.rooms) ? p.rooms : []).slice(0, 30).map((r) => ({ label: clip(r?.label, 40), note: clip(r?.note, 40), x: pct(r?.x), y: pct(r?.y) })).filter((r) => r.label),
+    facts: (Array.isArray(p.facts) ? p.facts : []).slice(0, 12).map((f) => ({ label: clip(f?.label, 40), value: clip(f?.value, 60) })).filter((f) => f.label && f.value),
+  });
+}
+
 /** Turns a dashboard form submission into a safe database record, or throws with field errors. */
 export function buildRecord(resource, body) {
   const record = {};
@@ -31,6 +52,16 @@ export function buildRecord(resource, body) {
         value = JSON.stringify((Array.isArray(raw) ? raw : []).map((u) => clip(u, 300))
           .filter((u) => u.startsWith('/uploads/')));
         break;
+      case 'files':
+        value = JSON.stringify((Array.isArray(raw) ? raw : []).slice(0, 30)
+          .map((f) => ({ url: clip(f?.url, 300), title: clip(f?.title, 160), kind: clip(f?.kind, 12), size: Number(f?.size) || 0 }))
+          .filter((f) => f.url.startsWith('/uploads/') && f.title));
+        break;
+      case 'file':
+        value = clip(raw, field.max || 300);
+        if (value && !value.startsWith('/uploads/')) errors[field.name] = 'Upload the file here or choose it from the file manager';
+        break;
+      case 'plan': value = cleanPlan(raw); break;
       default: value = clip(raw, field.max || 190);
     }
     if (field.required && !value && value !== 0) errors[field.name] = `${field.label} is required`;
@@ -43,6 +74,7 @@ export function buildRecord(resource, body) {
   if ('slug' in record) {
     record.slug = slugify(record.slug || record.title || record.name || '');
     if (!record.slug) errors.slug = 'A URL slug is required';
+    else if (resource.rootSlug && RESERVED.has(record.slug)) errors.slug = `"${record.slug}" is already a page of the website. Choose another address.`;
   }
   if (record.image && 'image_alt' in record && !record.image_alt) {
     errors.image_alt = 'Describe the image for screen readers and search engines';

@@ -92,7 +92,7 @@ export const highlights = [
   b('hero_stats', 'Projects completed', '', { value: '{projects}', icon: 'building' }),
   b('hero_stats', 'Clients served', '', { value: '', icon: 'users' }),
   b('hero_stats', 'Counties with projects', '', { value: '{counties}', icon: 'map' }),
-  b('hero_stats', 'Population impacted', '', { value: '', icon: 'users' }),
+  b('hero_stats', 'Population impacted', '', { value: '50K', icon: 'globe' }),
 
   b('about', 'Building, civil and interior work under one roof'),
   b('about', 'Waterproofing assessment and repair'),

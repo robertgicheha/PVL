@@ -3,7 +3,14 @@ export async function useApi(path, options = {}) {
   const data = ref(null);
   const error = ref(null);
   const load = async () => {
-    try { data.value = await $fetch(path, { ...options, query: toValue(options.query) }); error.value = null; } catch (e) { error.value = e; }
+    // A dropped connection or a 5xx (the API restarting, a deploy) is tried again twice before it counts as an error.
+    for (let attempt = 0; ; attempt++) {
+      try { data.value = await $fetch(path, { ...options, query: toValue(options.query) }); error.value = null; return; } catch (e) {
+        const status = e?.statusCode || e?.status || 0;
+        if (attempt < 2 && (!status || status >= 500)) { await new Promise((r) => setTimeout(r, 600 * (attempt + 1))); continue; }
+        error.value = e; return;
+      }
+    }
   };
   await load();
   // A reactive query (filters, page number) loads again when it changes.
@@ -27,7 +34,9 @@ export async function loadSite() {
   siteState.at = Date.now();
 }
 export async function useSite() {
-  if (!siteState.data.value || Date.now() - siteState.at > 120000) await loadSite();
+  if (!siteState.data.value) await loadSite();
+  // A refresh that fails keeps the details already loaded, instead of turning the page into an error page.
+  else if (Date.now() - siteState.at > 120000) await loadSite().catch(() => { siteState.at = Date.now() - 90000; });
   return { data: siteState.data };
 }
 
@@ -35,8 +44,10 @@ export function whatsappLink(number, message) {
   return `https://wa.me/${String(number || '').replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
 }
 
+// 640 to 2560 wide, so wide and high-density screens get a sharp photo. Older photos without the larger sizes are
+// answered with their largest copy by the server. Keep in step with imageSet in serve/server.js.
 export const imageSet = (src) => (src?.endsWith('-1280.webp')
-  ? `${src.replace('-1280.webp', '-640.webp')} 640w, ${src} 1280w`
+  ? [640, 1280, 1920, 2560].map((w) => `${src.replace('-1280.webp', `-${w}.webp`)} ${w}w`).join(', ')
   : undefined);
 
 export const formatDate = (value) => (value

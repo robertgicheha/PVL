@@ -29,12 +29,12 @@ export async function emailConfigured() {
 }
 
 /** Sends one message. In development only, MAIL_TRANSPORT=outbox writes it to private/outbox.jsonl instead. */
-export async function sendMail({ to, subject, text, html, headers }) {
+export async function sendMail({ to, subject, text, html, headers, attachments }) {
   const cfg = await getGroup('email');
-  const message = { from: cfg.from, to, subject, text, html, headers, replyTo: cfg.replyTo || undefined };
+  const message = { from: cfg.from, to, subject, text, html, headers, attachments, replyTo: cfg.replyTo || undefined };
   if (!config.production && config.env.MAIL_TRANSPORT === 'outbox') {
     await mkdir(config.privateDir, { recursive: true });
-    await appendFile(path.join(config.privateDir, 'outbox.jsonl'), `${JSON.stringify({ ...message, at: new Date().toISOString() })}\n`);
+    await appendFile(path.join(config.privateDir, 'outbox.jsonl'), `${JSON.stringify({ ...message, attachments: attachments?.map((a) => a.filename), at: new Date().toISOString() })}\n`);
     return;
   }
   if (!cfg.host) throw new NotConfigured('Email (SMTP) is not configured');

@@ -23,10 +23,44 @@ const STATIC = {
   '/sitemap': ['Sitemap | Pawil Ventures', 'Every page on the Pawil Ventures website.'],
   '/team': ['Our Team | Pawil Ventures', 'Meet the people behind Pawil Ventures projects.'],
   '/company-profile': ['Download Company Profile | Pawil Ventures', 'Download the Pawil Ventures Limited company profile.'],
+  '/downloads': ['Downloads: Company Profile and Documents | Pawil Ventures', 'Read or download the Pawil Ventures company profile and other documents.'],
 };
+// The data each page asks the API for as it opens. The server puts it in the HTML, so the page can draw at once
+// instead of waiting for these requests after the scripts have loaded (see server.js and nuxt-compat.js $fetch).
+const photos = '/api/public/projects'; // pages that borrow project photos (usePagePhotos)
+const PAGE_DATA = {
+  '/': ['/api/public/home', photos],
+  '/about': ['/api/public/pages/about', '/api/public/blocks', photos, '/api/public/team', '/api/public/downloads/company-profile'],
+  '/why-choose-us': ['/api/public/pages/why-choose-us', '/api/public/blocks', photos, '/api/public/downloads/company-profile'],
+  '/industries': ['/api/public/pages/industries', '/api/public/industries', photos],
+  '/testimonials': ['/api/public/pages/testimonials', '/api/public/testimonials', '/api/public/blocks', photos],
+  '/faq': ['/api/public/pages/faq', '/api/public/faqs', '/api/public/blocks', photos],
+  '/contact': ['/api/public/pages/contact', photos],
+  '/downloads': ['/api/public/pages/downloads', photos, '/api/public/downloads', '/api/public/downloads/company-profile'],
+  '/privacy': ['/api/public/pages/privacy-policy', photos],
+  '/terms': ['/api/public/pages/terms-and-conditions', photos],
+  '/cost-estimator': ['/api/public/pages/cost-estimator', '/api/estimator', '/api/public/blocks', photos],
+  '/book-a-visit': ['/api/public/pages/book-a-visit', '/api/public/blocks', photos],
+  '/blog': ['/api/public/posts', '/api/public/blog-extras'],
+  '/projects': [photos],
+};
+export function pageDataUrls(path) {
+  if (PAGE_DATA[path]) return PAGE_DATA[path];
+  if (STATIC[path]) return [];
+  for (const [re, collection] of RECORDS) {
+    const match = path.match(re);
+    if (!match) continue;
+    const own = `/api/public/${collection}/${encodeURIComponent(match[1])}`;
+    return collection === 'posts' ? [own, '/api/public/blog-extras'] : [own];
+  }
+  return [];
+}
+
 const RECORDS = [
   [/^\/services\/([\w-]+)$/, 'services', 'Service'],
-  [/^\/projects\/([\w-]+)$/, 'projects', 'Project'],
+  [/^\/downloads\/([\w-]+)$/, 'downloads', 'DigitalDocument'],
+  // Projects live at the root of the site: /olympic-energy-office. Checked after the fixed pages above.
+  [/^\/([\w-]+)$/, 'projects', 'CreativeWork'],
   [/^\/blog\/([\w-]+)$/, 'posts', 'Article'],
   [/^\/industries\/([\w-]+)$/, 'industries', 'Service'],
   [/^\/locations\/([\w-]+)$/, 'locations', 'Service'],
@@ -44,10 +78,27 @@ export async function describePage(path, api, base) {
     const match = path.match(re);
     if (!match) continue;
     const r = await api(`/api/public/${collection}/${encodeURIComponent(match[1])}`);
+    const place = [r.location, r.county && `${r.county} County`].filter(Boolean).join(', ');
     const schema = type === 'Article'
       ? { '@type': 'Article', headline: r.title, datePublished: r.publish_at || r.published_at, image: r.image ? base + r.image : undefined, author: { '@type': 'Organization', name: 'Pawil Ventures' } }
-      : { '@type': type, name: r.title, description: r.excerpt };
-    return { title: r.seo_title || r.title, description: r.seo_description || r.excerpt, image: r.og_image || r.image, canonical: r.canonical_url, noindex: Boolean(r.noindex), type: type === 'Article' ? 'article' : 'website', h1: r.title, text: r.excerpt, body: r.builder_html || r.body, schema };
+      : type === 'CreativeWork'
+        ? {
+          '@type': 'CreativeWork', name: r.title, description: r.excerpt, url: base + path, genre: r.category || undefined,
+          image: [r.image, ...(r.gallery || [])].filter(Boolean).slice(0, 6).map((src) => base + src),
+          creator: { '@type': 'Organization', name: 'Pawil Ventures Limited', url: base }, dateModified: r.updated_at || undefined,
+          locationCreated: place ? { '@type': 'Place', name: place, address: { '@type': 'PostalAddress', addressLocality: r.location || undefined, addressRegion: r.county || undefined, addressCountry: 'KE' } } : undefined,
+        }
+        : type === 'DigitalDocument'
+          ? { '@type': 'DigitalDocument', name: r.title, description: r.excerpt, encodingFormat: 'application/pdf', contentUrl: base + r.file }
+          : { '@type': type, name: r.title, description: r.excerpt };
+    // Project facts go into the plain-HTML version too, for crawlers that do not run JavaScript.
+    const facts = type === 'CreativeWork'
+      ? `<ul>${[['Client', r.client_public], ['Location', place], ['Service', r.category], ['Size', r.size_area], ['Year', r.year]].filter(([, v]) => v).map(([k, v]) => `<li>${k}: ${esc(v)}</li>`).join('')}</ul>`
+      : '';
+    return {
+      title: r.seo_title || r.title, description: r.seo_description || r.excerpt, image: r.og_image || r.image || r.cover, canonical: r.canonical_url, noindex: Boolean(r.noindex),
+      type: type === 'Article' ? 'article' : 'website', h1: r.title, text: r.excerpt, body: facts + (r.builder_html || r.body || '') + (r.extra_info || ''), schema,
+    };
   }
   return null;
 }

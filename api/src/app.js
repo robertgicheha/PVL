@@ -1,5 +1,7 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { one } from './db.js';
@@ -15,6 +17,18 @@ app.disable('x-powered-by');
 app.set('trust proxy', config.trustProxy);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
 
+// Photos older than the 1920 and 2560 sizes: a request for a size that was never made gets the largest one there is
+// (2400, then 1920, then 1280), so the page's list of sizes works for every photo.
+app.get(/^\/uploads\/(.+)-(1920|2560)\.webp$/, (req, res, next) => {
+  const stem = req.params[0];
+  if (stem.includes('..')) return next();
+  const file = (w) => path.join(config.uploadDir, `${stem}-${w}.webp`);
+  if (existsSync(file(req.params[1]))) return next();
+  const best = ['2560', '2400', '1920', '1280'].filter((w) => Number(w) < Number(req.params[1])).find((w) => existsSync(file(w)));
+  if (!best) return next();
+  res.set('Cache-Control', 'public, max-age=86400'); // a day, so a sharper copy added later is picked up
+  res.sendFile(file(best));
+});
 app.use('/uploads', express.static(config.uploadDir, { maxAge: '30d', immutable: true, fallthrough: false }));
 
 app.get('/api/health', async (req, res) => {

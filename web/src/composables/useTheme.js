@@ -5,7 +5,7 @@ export function useTheme() {
     dark.value = !dark.value;
     document.documentElement.classList.toggle('dark', dark.value);
     try { localStorage.setItem('pv_theme', dark.value ? 'dark' : 'light'); } catch { /* storage blocked */ }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark.value ? '#061c2e' : '#0b72b3');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark.value ? '#1c1d1d' : '#047cac');
   }
   return { dark, toggle };
 }

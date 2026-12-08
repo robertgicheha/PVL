@@ -2,7 +2,7 @@
   <div class="space-y-5">
     <!-- ═══════════════ HEADING ═══════════════ -->
     <DashHero>
-      <template #title>Admin Dashboard</template>
+      <template #title>{{ user?.role === 'editor' ? 'Editor Dashboard' : 'Admin Dashboard' }}</template>
       <template #about>Welcome back, {{ firstName }}! Here's what's happening with your website.</template>
       <p v-if="data?.from" class="rounded-lg bg-[var(--adm-soft)] px-3 py-2 text-xs font-medium">{{ period(data.from, data.to) }}</p>
     </DashHero>
@@ -16,7 +16,7 @@
     </p>
     <p v-if="!data && !error" class="panel text-sm text-ink-soft" role="status">Loading…</p>
 
-    <!-- ═══════════════ EDITORS: WEBSITE CONTENT ═══════════════ -->
+    <!-- ═══════════════ WEBSITE CONTENT ═══════════════ -->
     <ul v-if="data?.content" class="grid gap-4 sm:grid-cols-3">
       <li v-for="[key, label] in [['projects', 'Published projects'], ['posts', 'Published articles'], ['services', 'Published services']]" :key="key">
         <RouterLink :to="`/admin/content/${key}`" class="panel block"><p class="text-sm text-ink-soft">{{ label }}</p><p class="mt-1 text-3xl font-bold">{{ data.content[key] }}</p></RouterLink>
@@ -163,10 +163,22 @@
         </div>
       </div>
     </template>
+
+    <!-- ═══════════════ WEBSITE METRICS (the same as Insights › Website metrics), after the overview above ═══════════════ -->
+    <section v-if="data" class="space-y-4 rounded-2xl border border-[var(--adm-line)] p-4 sm:p-5" aria-label="Website metrics">
+      <WebsiteMetrics embedded />
+    </section>
+
+    <!-- ═══════════════ ADMIN ONLY: website health, security, server logs, calendar, notifications ═══════════════ -->
+    <SystemPanels v-if="data && user?.role === 'admin'" />
   </div>
 </template>
 
 <script setup>
+// The dashboard home: /admin for admins and sales staff, /editor for editors (the same screen).
+import WebsiteMetrics from './metrics.vue';
+import SystemPanels from '../../components/admin/SystemPanels.vue';
+
 const user = useAdminUser();
 const firstName = computed(() => String(user.value?.name || '').split(' ')[0] || 'there');
 const range = useState('admin-range', () => 30);
@@ -177,7 +189,7 @@ const channels = ref({});
 const bookings = ref([]);
 onMounted(async () => {
   channels.value = (await adminFetch('/api/admin/overview').catch(() => null))?.channels || {};
-  if (user.value?.role !== 'editor') bookings.value = await adminFetch('/api/admin/bookings').catch(() => []);
+  bookings.value = await adminFetch('/api/admin/bookings').catch(() => []);
 });
 const off = computed(() => Object.entries(channels.value).filter(([, on]) => !on).map(([name]) => name));
 

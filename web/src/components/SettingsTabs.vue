@@ -1,5 +1,5 @@
 <script setup>
-const tabs = [['Site and business', '/admin/settings'], ['Email', '/admin/settings/email'], ['WhatsApp', '/admin/settings/whatsapp'], ['AI', '/admin/settings/ai'], ['Live chat', '/admin/settings/chat'], ['Environment (.env)', '/admin/settings/environment']];
+const tabs = [['Site and business', '/admin/settings'], ['Brand colours', '/admin/settings/brand'], ['Metrics', '/admin/settings/metrics'], ['Email', '/admin/settings/email'], ['WhatsApp', '/admin/settings/whatsapp'], ['AI', '/admin/settings/ai'], ['Live chat', '/admin/settings/chat'], ['Environment (.env)', '/admin/settings/environment']];
 </script>
 
 <template>

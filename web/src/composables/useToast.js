@@ -24,8 +24,17 @@ function push(type, text, { generic = false } = {}) {
   setTimeout(() => remove(id), type === 'error' ? 8000 : 4500);
 }
 
+/** A dashboard notification shown as a toast for 5 seconds: { title, text, to, icon }. Clicking it opens `to`. */
+function notice({ title, text = '', to = '', icon = 'bell' }) {
+  const id = ++next;
+  toasts.push({ id, type: 'notice', title, text, to, icon, at: Date.now() });
+  if (toasts.length > 4) toasts.shift();
+  setTimeout(() => remove(id), 5000);
+}
+
 export const toast = {
   success: (text, options) => push('success', text, options),
   error: (text) => push('error', text),
+  notice,
 };
 export const useToasts = () => ({ toasts, remove });

@@ -1,63 +1,101 @@
 <template>
-  <div>
-    <!-- ═══════════════ PAGE HERO ═══════════════ -->
-    <section class="relative overflow-hidden border-b border-border bg-background">
-      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 h-full w-full object-cover lg:w-2/3" />
-      <div class="hero-fade-x absolute inset-0"></div>
-      <div class="hero-fade-y absolute inset-0"></div>
-      <div class="relative container mx-auto px-6 max-w-6xl py-12 md:py-20">
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-muted-foreground">
-          <ol class="flex flex-wrap gap-2">
-            <li><router-link to="/" class="hover:underline underline-offset-2">Home</router-link> /</li>
-            <li v-for="([name, to], i) in crumbs" :key="to">
-              <router-link v-if="i < crumbs.length - 1" :to="to" class="hover:underline underline-offset-2">{{ name }} /</router-link>
-              <span v-else aria-current="page" class="font-semibold text-foreground">{{ name }}</span>
-            </li>
-          </ol>
-        </nav>
-        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-4">{{ banner?.eyebrow }}</span>
-        <h1 class="text-3xl md:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-foreground mb-5 max-w-3xl">Frequently asked questions</h1>
-      </div>
-    </section>
+  <div class="st-page">
+    <!-- ═══════════════ HERO ═══════════════ -->
+    <AboutHero :title="page.title" :excerpt="page.excerpt" :image="heroImage" :image-alt="page.hero_image_alt || ''" :crumbs="crumbs" :button="{ label: page.cta_label || 'Read the answers', to: page.cta_url || '#more' }" />
+
+    <!-- ═══════════════ THREE CARDS (overlapping the hero) ═══════════════ -->
+    <AboutCards :cards="cards" />
+
     <!-- ═══════════════ QUESTIONS ═══════════════ -->
-    <section class="py-16 md:py-24 bg-background">
-      <div class="container mx-auto px-6 max-w-4xl">
-        <h2 class="sr-only">Questions</h2>
-        <div class="grid gap-3">
-          <details v-for="faq in faqs" :key="faq.question" class="group bg-card border border-border rounded-xl shadow-sm">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-6 px-6 py-4 text-sm font-medium text-foreground">
-              {{ faq.question }}<Icon name="chevron" class="w-5 h-5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
-            </summary>
-            <p class="px-6 pb-5 text-muted-foreground text-sm leading-relaxed">{{ faq.answer }}</p>
-          </details>
+    <section id="more" class="st-light scroll-mt-20">
+      <div class="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 md:py-16 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div>
+          <h2 class="st-title">Questions and answers</h2>
+          <form role="search" class="mt-6 flex border-2 border-[var(--st-navy)] bg-card" @submit.prevent>
+            <label class="sr-only" for="faq-search">Search the questions</label>
+            <input id="faq-search" v-model="q" type="search" placeholder="Search the questions…" class="min-w-0 grow bg-transparent px-4 py-3 text-sm text-foreground outline-none" />
+            <span class="grid w-12 place-items-center text-foreground" aria-hidden="true"><Icon name="search" class="size-4" /></span>
+          </form>
+          <div class="mt-6 grid gap-3">
+            <details v-for="(faq, i) in shown" :key="faq.question" class="group border border-border bg-card shadow-sm" :open="i === 0 && !q">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-6 px-6 py-4 text-sm font-semibold text-foreground">
+                {{ faq.question }}<Icon name="chevron" class="size-5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+              </summary>
+              <p class="px-6 pb-5 text-sm leading-relaxed text-muted-foreground">{{ faq.answer }}</p>
+            </details>
+            <p v-if="!shown.length" class="border border-border bg-card p-6 text-sm text-foreground" role="status">No question matches “{{ q }}”. Ask us directly and we will answer within one working day.</p>
+          </div>
         </div>
+        <aside class="space-y-6 self-start lg:sticky lg:top-24">
+          <div class="st-navy p-7 text-white">
+            <h2 class="text-lg font-semibold">Still have a question?</h2>
+            <p class="mt-2 text-sm leading-relaxed text-blue-100">Call, WhatsApp or send a message. We reply within one working day.</p>
+            <a :href="`tel:${site.phone?.replace(/\s/g, '')}`" class="st-btn mt-5 w-full">Call {{ site.phone }}</a>
+            <router-link to="/contact" class="st-btn-light mt-3 w-full">Send a message</router-link>
+          </div>
+          <div class="border border-border bg-card p-6">
+            <h2 class="text-base font-semibold text-foreground">Popular next steps</h2>
+            <ul class="mt-3 space-y-2 text-sm">
+              <li v-for="[label, to] in nextSteps" :key="to"><router-link :to="to" class="inline-flex items-center gap-2 text-foreground hover:text-primary"><Icon name="arrow" class="size-3.5 text-primary" />{{ label }}</router-link></li>
+            </ul>
+          </div>
+        </aside>
       </div>
     </section>
-    <!-- ═══════════════ FINAL CTA ═══════════════ -->
-    <section class="border-t border-border bg-muted/50">
-      <div class="text-center px-6 py-12">
-        <h2 class="text-2xl font-bold text-foreground leading-tight tracking-tight mb-2">Ready to talk about your project?</h2>
-        <p class="text-sm text-muted-foreground leading-relaxed mb-6 max-w-xl mx-auto">Tell us what you want to build, repair or protect.</p>
-        <div class="flex flex-wrap items-center justify-center gap-4">
-          <router-link to="/get-a-quote" class="inline-flex items-center justify-center gap-2 px-7 py-3 bg-primary text-white text-sm font-semibold rounded-md hover:bg-primary-hover transition-all disabled:opacity-50">Get a Quote <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></router-link>
-          <a :href="whatsappLink(site.whatsapp, 'Hello Pawil Ventures, I would like to discuss a project.')" target="_blank" rel="noopener" class="inline-flex items-center px-7 py-3 border border-primary text-primary text-sm font-semibold rounded-md hover:bg-primary hover:text-white transition-all">WhatsApp us</a>
-        </div>
+
+    <!-- ═══════════════ HOW WE WORK ═══════════════ -->
+    <section v-if="blocks.process?.length" class="st-navy">
+      <div class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+        <h2 class="text-3xl font-semibold tracking-tight text-white">From first question to handover</h2>
+        <ol class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+          <li v-for="(s, i) in blocks.process" :key="s.title" class="st-card p-6">
+            <span class="text-3xl font-light text-brand">{{ String(i + 1).padStart(2, '0') }}</span>
+            <h3 class="mt-3 text-base font-semibold text-white">{{ s.title }}</h3>
+            <p class="mt-2 text-xs leading-relaxed text-blue-100">{{ s.text }}</p>
+          </li>
+        </ol>
       </div>
     </section>
+
+    <!-- ═══════════════ PAGE TEXT (Dashboard > Pages > FAQs) ═══════════════ -->
+    <AboutText :page="page" heading="Before you start a project" :image="photo(5).image" :image-alt="photo(5).alt" />
+
+    <!-- ═══════════════ CALL TO ACTION ═══════════════ -->
+    <AboutCta />
   </div>
 </template>
 
 <script setup lang="ts">
-// FAQ PAGE. Questions are managed in Dashboard > FAQs.
-import { computed } from 'vue';
+// FAQ PAGE. About-page layout. Questions: Dashboard > FAQs. Words around them: Dashboard > Pages > FAQs.
+import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, useSite, whatsappLink, imageSet } from '../composables/useSite.js';
+import { useContent, useSite } from '../composables/useSite.js';
 import { usePageSeo, faqSchema } from '../composables/useSeo.js';
+import { usePagePhotos } from '../composables/usePagePhotos.js';
 
 const { data: site } = await useSite();
 const route = useRoute();
-const banner = computed(() => site.value.banners?.[route.path] || null);
+const page = await useContent('/api/public/pages/faq');
 const faqs = await useContent('/api/public/faqs');
-const crumbs = [['FAQs', '/faq']];
-usePageSeo({ title: 'Construction FAQs | Pawil Ventures', description: 'Answers about Pawil Ventures services, quotes, site visits, office hours and location.', crumbs, schema: faqs.value.length ? [faqSchema(faqs.value)] : [] });
+const blocks = await useContent('/api/public/blocks');
+const { photo } = await usePagePhotos();
+const crumbs = [['FAQs', route.path]];
+usePageSeo({
+  title: page.value.seo_title || 'Construction FAQs | Pawil Ventures', description: page.value.seo_description || page.value.excerpt,
+  image: page.value.og_image || page.value.hero_image, canonical: page.value.canonical_url, noindex: Boolean(page.value.noindex), crumbs,
+  schema: faqs.value.length ? [faqSchema(faqs.value)] : [],
+});
+
+const heroImage = computed(() => page.value.hero_image || photo(3).image);
+const q = ref('');
+const shown = computed(() => {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  return (faqs.value as any[]).filter((f) => words.every((w) => `${f.question} ${f.answer}`.toLowerCase().includes(w)));
+});
+const nextSteps = [['Get a quote', '/get-a-quote'], ['Book a site visit', '/book-a-visit'], ['Estimate your building cost', '/cost-estimator'], ['Read our guides', '/blog'], ['Download our company profile', '/downloads']];
+const cards = computed(() => [
+  { title: 'Get a quotation', text: 'Send your drawings, photos or a short description. We reply with the next steps and, where we can, a written quotation.', image: photo(0).image, icon: 'file', to: '/get-a-quote', label: 'Get a quote' },
+  { title: 'Book a site visit', text: 'Choose a day and time for our team to see your plot or premises, or meet us for a consultation.', image: photo(1).image, icon: 'calendar', to: '/book-a-visit', label: 'Book a visit' },
+  { title: 'Estimate your budget', text: 'Use the cost estimator for an indicative range by floor area, building type and finish level before you talk to us.', image: photo(2).image, icon: 'calculator', to: '/cost-estimator', label: 'Open the estimator' },
+]);
 </script>

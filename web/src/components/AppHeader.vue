@@ -2,7 +2,11 @@
 // Main menu comes from Dashboard > Menus and branding. On phones and tablets it becomes a hamburger menu.
 const { data: site } = await useSite();
 const route = useRoute();
-const navyPages = ['/about', '/why-choose-us']; // pages that open on a navy hero
+// Pages that open on the grey (navy) hero get the grey header too. '/:slug' is a project page.
+const navyPages = ['/', '/about', '/why-choose-us', '/get-a-quote', '/projects', '/downloads'];
+// Every page now uses the grey About-style hero, so the header is grey everywhere except the small utility pages.
+const plainPages = ['/pvl', '/newsletter'];
+const navy = computed(() => navyPages.includes(route.path) || !plainPages.some((p) => route.path.startsWith(p)));
 const open = ref(false);
 const menu = ref(''); // desktop dropdown that is open
 const group = ref(''); // mobile accordion that is open
@@ -21,7 +25,7 @@ const hasMenu = (item) => item.kind === 'services' || (item.kind === 'menu' && i
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 border-b border-line bg-white" :class="navyPages.includes(route.path) && 'header-navy'" @keydown.esc="open = false; menu = ''">
+  <header class="sticky top-0 z-30 border-b border-line bg-white" :class="navy && 'header-navy'" @keydown.esc="open = false; menu = ''">
     <div v-if="bar?.enabled && bar.text" class="bg-night px-4 py-2 text-center text-xs text-white sm:text-sm">
       {{ bar.text }} <RouterLink v-if="bar.link" :to="bar.link" class="ml-1 font-bold text-brand-300 underline">{{ bar.label || 'Learn more' }}</RouterLink>
     </div>

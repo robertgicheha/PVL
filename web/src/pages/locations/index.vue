@@ -1,27 +1,26 @@
 <template>
   <div>
     <!-- ═══════════════ PAGE HERO ═══════════════ -->
-    <section class="relative overflow-hidden border-b border-border bg-background">
-      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 h-full w-full object-cover lg:w-2/3" />
-      <div class="hero-fade-x absolute inset-0"></div>
-      <div class="hero-fade-y absolute inset-0"></div>
-      <div class="relative container mx-auto px-6 max-w-6xl py-12 md:py-20">
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-muted-foreground">
+    <section class="st-hero relative isolate overflow-hidden">
+      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover" />
+      <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
+      <div class="mx-auto w-full max-w-6xl px-6 flex min-h-[22rem] flex-col justify-center py-14 lg:min-h-[26rem]">
+        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-blue-100">
           <ol class="flex flex-wrap gap-2">
             <li><router-link to="/" class="hover:underline underline-offset-2">Home</router-link> /</li>
             <li v-for="([name, to], i) in crumbs" :key="to">
               <router-link v-if="i < crumbs.length - 1" :to="to" class="hover:underline underline-offset-2">{{ name }} /</router-link>
-              <span v-else aria-current="page" class="font-semibold text-foreground">{{ name }}</span>
+              <span v-else aria-current="page" class="font-semibold text-white">{{ name }}</span>
             </li>
           </ol>
         </nav>
-        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-4">{{ banner?.eyebrow }}</span>
-        <h1 class="text-3xl md:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-foreground mb-5 max-w-3xl">Areas we serve</h1>
-        <p class="text-foreground text-sm md:text-base leading-relaxed max-w-lg">Based in Kitengela, with portfolio projects in several counties.</p>
+        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-[#cfe9fb] mb-4">{{ banner?.eyebrow }}</span>
+        <h1 class="text-3xl md:text-[2.75rem] font-semibold leading-[1.15] tracking-tight text-white mb-5 max-w-3xl">Areas we serve</h1>
+        <p class="text-blue-50 text-sm md:text-base leading-relaxed max-w-lg">Based in Kitengela, with portfolio projects in several counties.</p>
       </div>
     </section>
     <!-- ═══════════════ LOCATIONS ═══════════════ -->
-    <section class="py-16 md:py-24 bg-background">
+    <section class="py-16 md:py-24 st-light">
       <div class="container mx-auto px-6 max-w-6xl">
         <ul class="grid gap-5 sm:grid-cols-2">
           <li v-for="l in site.locations" :key="l.slug">

@@ -22,7 +22,7 @@ async function send() {
 <template>
   <FormSuccess v-if="reference" :reference="reference" />
   <form v-else class="relative space-y-4" @submit.prevent="send">
-    <ContactFields v-model="form" :errors="errors" :phone-optional="!callback" />
+    <ContactFields :model-value="form" :errors="errors" :phone-optional="!callback" />
     <FormField v-if="callback" v-model="form.preferredTime" label="Best time to call" optional placeholder="For example: weekday evenings" />
     <template v-else>
       <FormField v-model="form.service" label="Service" as="select" :options="options" optional />

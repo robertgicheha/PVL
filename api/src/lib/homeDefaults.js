@@ -70,7 +70,7 @@ export const NAVIGATION = {
     {
       label: 'Resources', to: '', kind: 'menu',
       children: [
-        { label: 'Blog', to: '/blog' }, { label: 'Testimonials', to: '/testimonials' }, { label: 'FAQs', to: '/faq' },
+        { label: 'Blog', to: '/blog' }, { label: 'Downloads', to: '/downloads' }, { label: 'Testimonials', to: '/testimonials' }, { label: 'FAQs', to: '/faq' },
         { label: 'Cost estimator', to: '/cost-estimator' }, { label: 'Book a visit', to: '/book-a-visit' }, { label: 'Sitemap', to: '/sitemap' },
       ],
     },

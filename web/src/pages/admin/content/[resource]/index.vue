@@ -23,7 +23,7 @@ const card = (row) => ({
 });
 // The home page has its own editor, so it is not opened in the page builder.
 const OWN = { home: '/', about: '/about', 'why-choose-us': '/why-choose-us', industries: '/industries', testimonials: '/testimonials', 'privacy-policy': '/privacy', 'terms-and-conditions': '/terms' };
-const PREFIX = { services: '/services/', projects: '/projects/', locations: '/locations/', industries: '/industries/', posts: '/blog/' };
+const PREFIX = { services: '/services/', projects: '/', locations: '/locations/', industries: '/industries/', posts: '/blog/', downloads: '/downloads/' };
 // Where "Page builder" leads: pages with their own address, and services, projects and articles, are designed from the live page.
 function designLink(row) {
   const path = name === 'pages' ? OWN[row.slug] : PREFIX[name] && `${PREFIX[name]}${row.slug}`;

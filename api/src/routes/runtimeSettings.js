@@ -18,7 +18,7 @@ router.use(requireRole());
 router.get('/runtime', async (req, res) => {
   const site = await getSetting('site', {});
   res.json({
-    email: await viewGroup('email'), whatsapp: await viewGroup('whatsapp'), ai: await viewGroup('ai'), integrations: await viewGroup('integrations'),
+    email: await viewGroup('email'), whatsapp: await viewGroup('whatsapp'), ai: await viewGroup('ai'), integrations: await viewGroup('integrations'), metrics: await viewGroup('metrics'),
     chat: {
       chatProvider: site.chatProvider || 'none', chatWelcome: site.chatWelcome || '', chatOffline: site.chatOffline || '',
       tawkId: site.tawkId || '', crispId: site.crispId || '', tawkAdminWidget: Boolean(site.tawkAdminWidget),
@@ -72,6 +72,22 @@ router.post('/whatsapp/check', limiter(10, 10), async (req, res) => {
 
 router.put('/integrations', async (req, res) => {
   await saveGroup('integrations', req.body, req.body.clear || []);
+  res.json({ ok: true });
+});
+
+router.put('/metrics', async (req, res) => {
+  const key = String(req.body.googleServiceAccount || '').trim();
+  if (key) {
+    let account;
+    try { account = JSON.parse(key); } catch { throw new HttpError(400, 'The Google key must be the whole JSON file, pasted in', { googleServiceAccount: 'Not JSON' }); }
+    if (!account.private_key || !account.client_email || !account.token_uri) throw new HttpError(400, 'That JSON file is not a service account key', { googleServiceAccount: 'Wrong file' });
+  }
+  if (req.body.ga4PropertyId && !/^\d{6,12}$/.test(String(req.body.ga4PropertyId).trim())) throw new HttpError(400, 'The GA4 property ID is a number such as 412345678 (Admin > Property details)', { ga4PropertyId: 'Numbers only' });
+  for (const field of ['gscSiteUrl', 'bingSiteUrl']) {
+    const v = String(req.body[field] || '').trim();
+    if (v && !/^(https:\/\/\S+\/|sc-domain:[\w.-]+)$/.test(v)) throw new HttpError(400, 'Use the address exactly as in the tool, such as https://pawilventures.com/ or sc-domain:pawilventures.com', { [field]: 'Format' });
+  }
+  await saveGroup('metrics', req.body, req.body.clear || []);
   res.json({ ok: true });
 });
 

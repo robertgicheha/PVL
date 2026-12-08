@@ -1,11 +1,10 @@
 <script setup>
-// The banner at the top of every dashboard page. Under the picture: an icon (or a photo in the #avatar slot), the
-// title, a short line about the page, and the page's buttons. The picture is public/brand/banner-dashboard.svg:
-// replace that file, or pass `image`, to change it.
-defineProps({ image: { type: String, default: '/brand/banner-dashboard.svg' } });
+// The banner at the top of every dashboard page: a solid band in the brand blue. Under it: an icon (or a photo in the
+// #avatar slot), the title, a short line about the page, and the page's buttons. Pass `image` to show a picture instead.
+defineProps({ image: { type: String, default: '' } });
 const route = useRoute();
 // Icon by address, so that pages do not have to say.
-const icons = [['/admin/account', 'user'], ['/admin/analytics', 'chart'], ['/admin/leads', 'inbox'], ['/admin/bookings', 'calendar'], ['/admin/contacts', 'users'],
+const icons = [['/admin/notifications', 'bell'], ['/admin/account', 'user'], ['/admin/analytics', 'chart'], ['/admin/leads', 'inbox'], ['/admin/bookings', 'calendar'], ['/admin/contacts', 'users'],
   ['/admin/conversations', 'message'], ['/admin/marketing', 'megaphone'], ['/admin/campaigns', 'mail'], ['/admin/automations', 'megaphone'], ['/admin/subscribers', 'mail'],
   ['/admin/page-builder', 'pencil'], ['/admin/home-page', 'home'], ['/admin/content', 'file'], ['/admin/media', 'file'], ['/admin/menus', 'menu'], ['/admin/banners', 'file'],
   ['/admin/blog-scheduler', 'calendar'], ['/admin/blog-bulk', 'calendar'], ['/admin/report', 'chart'], ['/admin/geo', 'globe'], ['/admin/settings', 'cog'], ['/admin/users', 'users'],
@@ -15,7 +14,7 @@ const icon = computed(() => icons.find(([path]) => route.path.startsWith(path))?
 
 <template>
   <header class="panel overflow-hidden !p-0">
-    <div class="dash-banner h-16 bg-cover bg-center sm:h-24" :style="{ backgroundImage: `url(${image})` }" aria-hidden="true" />
+    <div class="dash-banner h-16 bg-cover bg-center sm:h-24" :style="image ? { backgroundImage: `url(${image})` } : { background: 'var(--brand-blue, #05a7e8)' }" aria-hidden="true" />
     <div class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 pb-3 sm:px-5">
       <div class="relative -mt-7 shrink-0">
         <slot name="avatar">

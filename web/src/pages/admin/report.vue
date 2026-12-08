@@ -13,6 +13,12 @@ const name = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-KE', { mont
 const label = { quote: 'Quote requests', contact: 'Contact messages', callback: 'Callback requests', booking: 'Bookings', estimate: 'Estimator enquiries', profile: 'Company profile downloads' };
 // A template cannot reach `window` by itself, so printing goes through a function.
 const printReport = () => window.print();
+// The full report: Google Analytics, Search Console, Microsoft Clarity and enquiries, built as a PDF by the API.
+const pdfBusy = ref(false);
+async function downloadPdf() {
+  pdfBusy.value = true;
+  try { await adminDownload(`/api/admin/report/pdf?month=${month.value}`); } finally { pdfBusy.value = false; }
+}
 // The same figures as a spreadsheet file.
 function downloadCsv() {
   const d = data.value;
@@ -34,7 +40,8 @@ function downloadCsv() {
     <DashHero class="print:hidden">
       <template #title>Monthly report</template>
       <div class="flex flex-wrap items-end gap-3"><label><span class="label">Month</span><input v-model="month" type="month" class="input"></label>
-        <button type="button" class="btn-line" @click="email"><Icon name="mail" class="size-4" />Email to the team</button><button type="button" class="btn-dark" @click="printReport"><Icon name="file" class="size-4" />Print or save as PDF</button>
+        <button type="button" class="btn-dark" :disabled="pdfBusy" @click="downloadPdf"><Icon name="download" class="size-4" />{{ pdfBusy ? 'Building the PDF…' : 'Download PDF report' }}</button>
+        <button type="button" class="btn-line" @click="email"><Icon name="mail" class="size-4" />Email to the team</button><button type="button" class="btn-line" @click="printReport"><Icon name="file" class="size-4" />Print this page</button>
         <button type="button" class="btn-line" :disabled="!data" @click="downloadCsv"><Icon name="download" class="size-4" />Download spreadsheet</button></div>
     </DashHero>
     <ToastOn type="error" :text="loadError || error" />

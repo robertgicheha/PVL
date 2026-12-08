@@ -5,6 +5,7 @@ import { limiter, requireRole } from '../middleware.js';
 import { cleanHtml, clip, HttpError, slugify, sqlDate } from '../lib/util.js';
 import { suggestTopics } from '../services/ai.js';
 import { assignSlots, extendPlan, planOverview, prepareRow, runBlogPoster, saveSchedule } from '../services/blog.js';
+import { alert } from '../services/alerts.js';
 
 const router = Router();
 router.use(requireRole('editor'));
@@ -15,17 +16,26 @@ router.get('/plan', async (req, res) => res.json(await planOverview()));
 
 router.get('/plan/:id', async (req, res) => res.json(found(await one('SELECT * FROM blog_plan WHERE id = ?', [id(req)]))));
 
-router.put('/schedule', async (req, res) => {
+// The posting schedule and how many articles are planned are the admin's settings: editors see them but cannot change them.
+const adminOnly = requireRole();
+
+router.put('/schedule', adminOnly, async (req, res) => {
   const schedule = await saveSchedule(req.body);
   const result = req.body.reschedule ? await assignSlots() : null;
+  await alert('blog_schedule', { title: `${req.user.name} changed the blog posting schedule`, body: `Automatic posting is ${schedule?.enabled ? 'on' : 'off'}.${result ? ' Planned posts were given new dates.' : ''}`, link: '/admin/blog-scheduler', meta: { By: req.user.name, 'Automatic posting': schedule?.enabled ? 'On' : 'Off', Mode: schedule?.mode }, actor: req.user, req });
   res.json({ schedule, result });
 });
 
-router.post('/reschedule', async (req, res) => res.json(await assignSlots()));
+router.post('/reschedule', adminOnly, async (req, res) => {
+  const result = await assignSlots();
+  await alert('blog_schedule', { title: `${req.user.name} gave the planned blog posts new dates`, link: '/admin/blog-scheduler', meta: { By: req.user.name }, actor: req.user, req });
+  res.json(result);
+});
 
-router.post('/extend', async (req, res) => {
+router.post('/extend', adminOnly, async (req, res) => {
   const added = await extendPlan(Math.min(36, Number(req.body.months) || 12));
   await assignSlots();
+  await alert('blog_scheduled', { title: `${req.user.name} planned ${added} more blog posts`, body: 'The new posts were added to the plan and given dates.', link: '/admin/blog-scheduler', meta: { By: req.user.name, 'Posts added': added }, actor: req.user, req });
   res.json({ added });
 });
 

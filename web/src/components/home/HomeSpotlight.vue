@@ -18,7 +18,7 @@ const shown = computed(() => props.home.projects.slice(0, props.s.count || 4));
             <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" :alt="p.image_alt || p.title" loading="lazy" width="640" height="480" class="size-full object-cover transition duration-500 group-hover:scale-105">
           </div>
           <div class="p-4">
-            <h3 class="text-base leading-snug"><RouterLink :to="`/projects/${p.slug}`" class="after:absolute after:inset-0">{{ p.title }}</RouterLink></h3>
+            <h3 class="text-base leading-snug"><RouterLink :to="`/${p.slug}`" class="after:absolute after:inset-0">{{ p.title }}</RouterLink></h3>
             <dl class="mt-3 divide-y divide-line text-sm">
               <div v-for="[k, v] in specs(p)" :key="k" class="flex justify-between gap-3 py-2"><dt class="text-ink-soft">{{ k }}</dt><dd class="text-right font-semibold">{{ v }}</dd></div>
             </dl>

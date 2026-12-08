@@ -37,7 +37,7 @@ useHead({
   <div class="site-shell pb-16 md:pb-0">
     <a href="#main" class="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
     <AppHeader />
-    <main id="main" tabindex="-1">
+    <main id="main" tabindex="-1" class="min-h-[100svh]">
       <slot />
     </main>
     <AppFooter />

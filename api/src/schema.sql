@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   active TINYINT(1) NOT NULL DEFAULT 1,
   failed_attempts INT NOT NULL DEFAULT 0,
   locked_until DATETIME NULL,
+  username VARCHAR(60) NULL, recovery_codes TEXT NULL, setup_pending TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -138,7 +139,34 @@ CREATE TABLE IF NOT EXISTS projects (
   status ENUM('draft','published') NOT NULL DEFAULT 'draft',
   publish_at DATETIME NULL,
   seo_title VARCHAR(70), seo_description VARCHAR(170),
+  location VARCHAR(160), client_public VARCHAR(160), year VARCHAR(20), size_area VARCHAR(100),
+  extra_info MEDIUMTEXT, documents JSON NULL, plan JSON NULL,
+  focus_keyword VARCHAR(120), og_image VARCHAR(300), noindex TINYINT(1) NOT NULL DEFAULT 0,
+  video VARCHAR(300), video_title VARCHAR(160), video_text TEXT, layout_image VARCHAR(300), layout_image_alt VARCHAR(300),
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Documents visitors can read on the website, download and share (Resources > Downloads).
+CREATE TABLE IF NOT EXISTS downloads (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(190) NOT NULL UNIQUE, title VARCHAR(250) NOT NULL,
+  excerpt VARCHAR(400), body MEDIUMTEXT, file VARCHAR(300), cover VARCHAR(300), cover_alt VARCHAR(300),
+  category VARCHAR(100), sort_order INT NOT NULL DEFAULT 0, download_count INT NOT NULL DEFAULT 0,
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  publish_at DATETIME NULL,
+  seo_title VARCHAR(70), seo_description VARCHAR(170),
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- The website's own visit counter for Website Metrics. No cookies and no IP addresses are kept:
+-- `visitor` is a hash that changes every day, so a person cannot be followed from one day to the next.
+CREATE TABLE IF NOT EXISTS page_views (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  path VARCHAR(190) NOT NULL, referrer VARCHAR(120), source VARCHAR(80),
+  device VARCHAR(10), browser VARCHAR(30), os VARCHAR(30), country VARCHAR(2),
+  visitor CHAR(16) NOT NULL, first_visit TINYINT(1) NOT NULL DEFAULT 0,
+  INDEX (at), INDEX (path)
 );
 
 CREATE TABLE IF NOT EXISTS faqs (
@@ -178,6 +206,8 @@ CREATE TABLE IF NOT EXISTS media (
   id INT AUTO_INCREMENT PRIMARY KEY,
   filename VARCHAR(200) NOT NULL, url VARCHAR(300) NOT NULL, alt VARCHAR(300) NOT NULL,
   mime VARCHAR(80), size INT, uploaded_by INT NULL,
+  kind VARCHAR(12) NOT NULL DEFAULT 'image', status VARCHAR(12) NOT NULL DEFAULT 'ready',
+  poster VARCHAR(300), fallback VARCHAR(300), error VARCHAR(300),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -247,6 +277,31 @@ CREATE TABLE IF NOT EXISTS notifications (
   INDEX (status, send_after)
 );
 
+-- Comments on blog posts. New ones are 'draft' (waiting for approval) until approved in Dashboard > Blog > Comments.
+CREATE TABLE IF NOT EXISTS comments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  post_id INT NOT NULL,
+  name VARCHAR(120) NOT NULL, email VARCHAR(190) NULL, body TEXT NOT NULL,
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  ip VARCHAR(64) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (post_id, status),
+  FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+);
+
+-- Dashboard notifications (the bell): one row per person told, so each person reads and clears their own.
+-- Not to be confused with `notifications` above, which is the queue of emails and WhatsApp messages sent out.
+CREATE TABLE IF NOT EXISTS admin_alerts (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  type VARCHAR(40) NOT NULL, title VARCHAR(250) NOT NULL, body TEXT NULL, link VARCHAR(300) NULL,
+  meta TEXT NULL, actor VARCHAR(160) NULL, ip VARCHAR(64) NULL,
+  read_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (user_id, id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS events (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   type VARCHAR(40) NOT NULL, page VARCHAR(300), source VARCHAR(190), device VARCHAR(20), utm JSON NULL,
@@ -260,6 +315,34 @@ CREATE TABLE IF NOT EXISTS consent_log (
   analytics TINYINT(1) NOT NULL, marketing TINYINT(1) NOT NULL, functional TINYINT(1) NOT NULL,
   policy_version VARCHAR(20) NOT NULL, ip_hash CHAR(64), user_agent VARCHAR(300),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- One row per browser that answered the cookie banner (the id lives in the pv_consent cookie). Linked to a CRM
+-- contact when the same browser sends a form. Browsing is only recorded while analytics consent is on.
+CREATE TABLE IF NOT EXISTS visitors (
+  visitor_id VARCHAR(64) PRIMARY KEY,
+  contact_id INT NULL,
+  analytics TINYINT(1) NOT NULL DEFAULT 0, marketing TINYINT(1) NOT NULL DEFAULT 0, functional TINYINT(1) NOT NULL DEFAULT 0,
+  consent_action VARCHAR(20), consent_at DATETIME NULL, policy_version VARCHAR(20),
+  first_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, last_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  visits INT NOT NULL DEFAULT 1, pageviews INT NOT NULL DEFAULT 0, forms INT NOT NULL DEFAULT 0,
+  first_source VARCHAR(190), first_utm JSON NULL, landing_page VARCHAR(300), last_source VARCHAR(190), device VARCHAR(20),
+  interests JSON NULL,
+  INDEX (contact_id), INDEX (last_seen), INDEX (marketing, analytics)
+);
+
+CREATE TABLE IF NOT EXISTS visitor_pageviews (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  visitor_id VARCHAR(64) NOT NULL, path VARCHAR(300) NOT NULL, title VARCHAR(190), source VARCHAR(190),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (visitor_id, created_at), INDEX (created_at)
+);
+
+-- How often the cookie banner was shown and answered, per day (no personal data).
+CREATE TABLE IF NOT EXISTS consent_daily (
+  day DATE PRIMARY KEY,
+  shown INT NOT NULL DEFAULT 0, accept_all INT NOT NULL DEFAULT 0, reject_all INT NOT NULL DEFAULT 0,
+  custom INT NOT NULL DEFAULT 0, withdraw INT NOT NULL DEFAULT 0, settings_opened INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS ai_crawler_hits (

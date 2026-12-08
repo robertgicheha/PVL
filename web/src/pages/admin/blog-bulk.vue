@@ -62,6 +62,8 @@ const card = (r) => ({ title: r.title, sub: dateTime(r.slot_at), meta: [r.catego
 
 // ── The automatic poster ──
 const auto = computed(() => schedule.data.value?.schedule);
+const user = useAdminUser();
+const isAdmin = computed(() => user.value?.role === 'admin'); // only the admin changes the posting settings
 const setAuto = (changes) => work('auto', async () => {
   await adminFetch('/api/admin/blog/schedule', { method: 'PUT', body: { ...auto.value, ...changes, reschedule: true } });
   await schedule.load();
@@ -151,9 +153,9 @@ const setAuto = (changes) => work('auto', async () => {
       <h2 class="section-title"><Icon name="refresh" class="size-5" />Automatic posting</h2>
       <p class="text-sm text-ink-soft">While this is on, the website writes any planned post a few days before its date, adds links, a featured image and search fields, and schedules it, all year round.</p>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="btn-line" :disabled="busy === 'auto'" @click="setAuto({ enabled: !auto.enabled })"><Icon :name="auto.enabled ? 'close' : 'check'" class="size-4" />{{ auto.enabled ? 'Turn automatic posting off' : 'Turn automatic posting on' }}</button>
-        <button type="button" class="btn-line" :disabled="busy === 'auto'" @click="setAuto({ mode: auto.mode === 'auto' ? 'review' : 'auto' })">{{ auto.mode === 'auto' ? 'Publishes on its date' : 'Waits for approval' }}</button>
-        <span class="text-xs text-ink-soft">Now: {{ auto.enabled ? 'on' : 'off' }}. For a full year of empty slots filled with AI topics, use the Yearly scheduler.</span>
+        <button type="button" class="btn-line" :disabled="busy === 'auto' || !isAdmin" :title="isAdmin ? undefined : 'Set by the admin'" @click="setAuto({ enabled: !auto.enabled })"><Icon :name="auto.enabled ? 'close' : 'check'" class="size-4" />{{ auto.enabled ? 'Turn automatic posting off' : 'Turn automatic posting on' }}</button>
+        <button type="button" class="btn-line" :disabled="busy === 'auto' || !isAdmin" :title="isAdmin ? undefined : 'Set by the admin'" @click="setAuto({ mode: auto.mode === 'auto' ? 'review' : 'auto' })">{{ auto.mode === 'auto' ? 'Publishes on its date' : 'Waits for approval' }}</button>
+        <span class="text-xs text-ink-soft"><template v-if="!isAdmin">Set by the admin. </template>Now: {{ auto.enabled ? 'on' : 'off' }}. For a full year of empty slots filled with AI topics, use the Yearly scheduler.</span>
       </div>
     </section>
   </div>

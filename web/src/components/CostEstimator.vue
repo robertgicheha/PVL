@@ -61,7 +61,7 @@ defineExpose({ available });
     </fieldset>
     <div class="mt-5">
       <label for="est-area" class="flex items-baseline justify-between text-xs font-bold text-foreground">Floor area <span class="text-base font-bold text-primary">{{ Number(input.area).toLocaleString('en-KE') }} m²</span></label>
-      <input id="est-area" v-model.number="input.area" type="range" min="20" max="1000" step="10" class="mt-2 w-full accent-[#199de9]">
+      <input id="est-area" v-model.number="input.area" type="range" min="20" max="1000" step="10" class="mt-2 w-full accent-brand-500">
       <div class="flex justify-between text-xs text-muted-foreground"><span>20 m²</span><span>1,000 m²</span></div>
     </div>
     <div class="mt-6 rounded-md bg-muted/60 p-5" role="status" aria-live="polite">

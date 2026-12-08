@@ -5,11 +5,13 @@ import { getSetting, one, query, setSetting } from '../db.js';
 import { formatEAT } from '../lib/util.js';
 import { runBackup } from './backup.js';
 import { refreshAnalytics } from './integrations.js';
+import { refreshMetrics, snapshotClarityDay } from './metrics.js';
 import { runAutomations } from './automations.js';
 import { runBlogPoster } from './blog.js';
 import { runCampaigns } from './campaigns.js';
 import { recordUptime, sendMonthlyReport } from './report.js';
 import { alertTeam, notify, retryQueued } from './notify.js';
+import { pruneVisitors } from './visitors.js';
 
 async function bookingReminders() {
   const due = await query(`
@@ -81,8 +83,11 @@ const track = async (name, job) => {
 export async function runHousekeeping() {
   await housekeeping();
   await query("DELETE FROM notifications WHERE status IN ('sent','skipped') AND created_at < UTC_TIMESTAMP() - INTERVAL 90 DAY");
+  await query('DELETE FROM admin_alerts WHERE read_at IS NOT NULL AND created_at < UTC_TIMESTAMP() - INTERVAL 180 DAY'); // read dashboard notifications
+  await pruneVisitors(); // cookie audience: 13 months of browsing, 3 years of consent records
   await query('DELETE FROM events WHERE created_at < UTC_TIMESTAMP() - INTERVAL 400 DAY');
   await query('DELETE FROM uptime_checks WHERE at < UTC_TIMESTAMP() - INTERVAL 400 DAY');
+  await query('DELETE FROM page_views WHERE at < UTC_TIMESTAMP() - INTERVAL 400 DAY');
 }
 
 let running = false;
@@ -97,6 +102,8 @@ async function tick() {
       try { await runBackup(); } catch (error) { await alertTeam('Nightly backup FAILED', error.message); }
     })],
     ['analytics refresh', () => daily('analytics', 5, refreshAnalytics)],
+    ['website metrics refresh', () => daily('metrics', 6, refreshMetrics)],
+    ['clarity day snapshot', () => daily('clarity-day', 1, snapshotClarityDay)],
     ['review requests', () => daily('reviews', 10, reviewRequests)],
     ['housekeeping', () => daily('housekeeping', 3, runHousekeeping)],
     ['uptime check', () => (Date.now() - lastUptime >= 270000 ? ((lastUptime = Date.now()), recordUptime()) : null)],

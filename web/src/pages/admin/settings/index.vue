@@ -43,6 +43,10 @@ const fields = [['phone', 'Phone'], ['whatsapp', 'WhatsApp number (2547…)'], [
         <h2 class="sm:col-span-2">Business details and website integrations</h2>
         <FormField v-for="[key, label] in fields" :key="key" v-model="data.site[key]" :label="label" />
         <FormField v-for="(url, network) in data.site.socials" :key="network" v-model="data.site.socials[network]" :label="`${network} link`" />
+        <div class="sm:col-span-2">
+          <FormField v-model="data.site.mapEmbedUrl" label="Google Maps embed (paste the whole iframe code or its link)" as="textarea" optional />
+          <p class="mt-1 text-xs text-ink-soft">In Google Maps open the business, choose Share, then Embed a map, and copy the HTML. Leave blank to use the search above.</p>
+        </div>
         <button class="btn-dark sm:w-fit"><Icon name="save" class="size-4" />Save details</button>
       </form>
       <form class="panel space-y-3" @submit.prevent="saveTurnstile">

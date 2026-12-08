@@ -12,7 +12,7 @@ const social = {
 </script>
 
 <template>
-  <footer class="border-t border-line bg-white text-ink-soft">
+  <footer class="site-footer border-t border-line bg-white text-ink-soft">
     <div class="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.3fr_1fr_1.5fr]">
       <div>
         <BrandMark />

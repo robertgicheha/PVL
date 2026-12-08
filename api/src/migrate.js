@@ -12,12 +12,21 @@ if (isSqlite) sqlite.applySchema(sql);
 else await connection.query(sql);
 // Databases created before these columns existed: add them (CREATE TABLE IF NOT EXISTS will not).
 const hero = [['hero_image', 'VARCHAR(300)'], ['hero_image_alt', 'VARCHAR(300)']];
-const extra = { users: [['job_title', 'VARCHAR(120)'], ['location', 'VARCHAR(120)'], ['avatar', 'VARCHAR(300)']], leads: [['county', 'VARCHAR(60)'], ['town', 'VARCHAR(80)']], testimonials: [['rating', 'TINYINT NOT NULL DEFAULT 0']], services: hero, locations: hero, industries: hero, pages: [['eyebrow', 'VARCHAR(120)'], ['hero_image', 'VARCHAR(300)'], ['hero_image_alt', 'VARCHAR(300)'],
+const extra = { users: [['job_title', 'VARCHAR(120)'], ['location', 'VARCHAR(120)'], ['avatar', 'VARCHAR(300)'],
+  ['username', 'VARCHAR(60) NULL'], ['recovery_codes', 'TEXT NULL'], ['setup_pending', 'TINYINT(1) NOT NULL DEFAULT 0']], leads: [['county', 'VARCHAR(60)'], ['town', 'VARCHAR(80)']], testimonials: [['rating', 'TINYINT NOT NULL DEFAULT 0']], services: hero, locations: hero, industries: hero, pages: [['eyebrow', 'VARCHAR(120)'], ['hero_image', 'VARCHAR(300)'], ['hero_image_alt', 'VARCHAR(300)'],
   ['cta_label', 'VARCHAR(60)'], ['cta_url', 'VARCHAR(300)'], ['builder_html', 'MEDIUMTEXT']] };
 const seoExtra = [['focus_keyword', 'VARCHAR(120)'], ['canonical_url', 'VARCHAR(300)'], ['noindex', 'TINYINT(1) NOT NULL DEFAULT 0'], ['og_image', 'VARCHAR(300)']];
 extra.pages.push(...seoExtra, ['tags', 'VARCHAR(400)'], ['author_id', 'INT NULL'], ['publish_at', 'DATETIME NULL']);
 extra.posts = seoExtra;
+extra.projects = [['location', 'VARCHAR(160)'], ['client_public', 'VARCHAR(160)'], ['year', 'VARCHAR(20)'], ['size_area', 'VARCHAR(100)'],
+  ['extra_info', 'MEDIUMTEXT'], ['documents', 'JSON NULL'], ['plan', 'JSON NULL'],
+  ['focus_keyword', 'VARCHAR(120)'], ['og_image', 'VARCHAR(300)'], ['noindex', 'TINYINT(1) NOT NULL DEFAULT 0'],
+  ['video', 'VARCHAR(300)'], ['video_title', 'VARCHAR(160)'], ['video_text', 'TEXT'], ['layout_image', 'VARCHAR(300)'], ['layout_image_alt', 'VARCHAR(300)']];
+extra.media = [['kind', "VARCHAR(12) NOT NULL DEFAULT 'image'"], ['status', "VARCHAR(12) NOT NULL DEFAULT 'ready'"],
+  ['poster', 'VARCHAR(300)'], ['fallback', 'VARCHAR(300)'], ['error', 'VARCHAR(300)']];
 extra.blog_plan = [['fixed', 'TINYINT(1) NOT NULL DEFAULT 0'], ['image_mode', 'VARCHAR(10)']];
+extra.consent_log = [['action', 'VARCHAR(20)'], ['page', 'VARCHAR(300)'], ['source', 'VARCHAR(190)'], ['device', 'VARCHAR(20)']];
+extra.leads = [...extra.leads, ['visitor_id', 'VARCHAR(64) NULL']];
 for (const [table, columns] of Object.entries(extra)) {
   for (const [name, type] of columns) {
     if (isSqlite) {
@@ -43,5 +52,8 @@ await connection.query(`INSERT IGNORE INTO contacts (name, email, source, token,
 await connection.query(`INSERT IGNORE INTO contacts (name, phone, source, token, tags, created_at)
   SELECT name, phone, 'Website enquiry', LOWER(HEX(RANDOM_BYTES(16))), JSON_ARRAY('lead'), created_at FROM leads
   WHERE phone IS NOT NULL AND phone <> '' AND (email IS NULL OR email = '')`);
+// Content added to the website after it went live (FAQs, project locations, downloads). Each runs once.
+await (await import('./updates.js')).applyUpdates();
 await connection.end();
+if (!isSqlite) await (await import('./db.js')).pool.end();
 console.log(`Schema applied to ${isSqlite ? config.sqlitePath : config.db.database}`);

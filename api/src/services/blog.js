@@ -9,6 +9,7 @@ import { SCHEDULE_DEFAULTS, addInternalLinks, computeSlots, internalLinkCount, s
 import { aiConfigured, writeArticle } from './ai.js';
 import { designImage, importImage, searchImages } from './images.js';
 import { alertTeam } from './notify.js';
+import { alert } from './alerts.js';
 
 export async function getSchedule() {
   const stored = (await getSetting('blog_schedule', {})) || {};
@@ -171,17 +172,42 @@ export async function prepareRow(rowId, { force = false, approve = false } = {})
     const when = publishAt.toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' });
     await alertTeam(`Blog ${status === 'published' ? 'scheduled' : 'needs approval'}: ${row.title}`,
       `${status === 'published' ? `Goes live ${when} (EAT).` : `Saved as a draft for ${when} (EAT). Approve it in Dashboard > Blog scheduler.`}\n${config.siteUrl}/admin/content/posts/${postId}`);
+    await alert('blog_scheduled', {
+      title: status === 'published' ? `Blog post scheduled: ${row.title}` : `Blog post needs approval: ${row.title}`,
+      body: status === 'published' ? `Written by the blog scheduler. Goes live ${when} (EAT).` : `Saved as a draft for ${when} (EAT). Approve it in the blog scheduler.`,
+      link: `/admin/content/posts/${postId}`, meta: { Article: row.title, 'Goes live': `${when} (EAT)`, Status: status === 'published' ? 'Scheduled' : 'Draft, waiting for approval' },
+    });
     return postId;
   } catch (error) {
     const attempts = row.attempts + 1;
     await update('blog_plan', row.id, { status: 'failed', attempts, error: clip(error.message, 300) });
     if (attempts === 1 || attempts === 3) await alertTeam(`Blog post could not be prepared: ${row.title || row.id}`, `${error.message}\nOpen Dashboard > Blog scheduler to fix it.`);
+    await alert('blog_failed', { title: `Blog post could not be prepared: ${row.title || `item ${row.id}`}`, body: `${error.message} (attempt ${attempts} of 3).`, link: '/admin/blog-scheduler', meta: { Article: row.title, Attempt: attempts, Error: error.message } });
     throw error;
+  }
+}
+
+/** Dashboard notification for each scheduled post that has gone live since the last run (posts published straight away
+ *  were already announced when they were saved). The time of the last run is kept in settings, so a restart misses nothing. */
+async function announceLivePosts() {
+  const now = new Date();
+  const since = await getSetting('alerts_live_checked', null);
+  await setSetting('alerts_live_checked', now.toISOString());
+  if (!since) return; // first run: do not announce everything already on the website
+  const live = await query(`SELECT id, title, slug, publish_at, created_at FROM posts WHERE status = 'published'
+    AND publish_at > ? AND publish_at <= ? ORDER BY publish_at LIMIT 20`, [sqlDate(new Date(since)), sqlDate(now)]);
+  const utc = (v) => (v instanceof Date ? v : new Date(`${String(v).replace(' ', 'T')}Z`));
+  for (const post of live.filter((p) => utc(p.publish_at) - utc(p.created_at) > 60000)) {
+    await alert('blog_sent', {
+      title: `Blog post is now live: ${post.title}`, body: `The scheduled article went out on the website${config.siteUrl ? ` at ${config.siteUrl}/blog/${post.slug}` : ''}.`,
+      link: `/admin/content/posts/${post.id}`, meta: { Article: post.title, Address: `/blog/${post.slug}` },
+    });
   }
 }
 
 /** Runs from the scheduler every minute: prepares what is due and marks finished posts as published. */
 export async function runBlogPoster() {
+  await announceLivePosts();
   await query(`UPDATE blog_plan SET status = 'published' WHERE status = 'ready'
     AND post_id IN (SELECT id FROM posts WHERE status = 'published' AND publish_at <= UTC_TIMESTAMP())`);
   const schedule = await getSchedule();

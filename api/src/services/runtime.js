@@ -29,6 +29,11 @@ export const GROUPS = {
   integrations: {
     turnstileSecret: ['TURNSTILE_SECRET', '', true],
   },
+  // Website Metrics. The Google service account key is the whole JSON file, pasted in.
+  metrics: {
+    ga4PropertyId: ['GA4_PROPERTY_ID', ''], gscSiteUrl: ['GSC_SITE_URL', ''], googleServiceAccount: [null, '', true],
+    clarityToken: ['CLARITY_API_TOKEN', '', true], bingApiKey: ['BING_WEBMASTER_API_KEY', '', true], bingSiteUrl: ['BING_SITE_URL', ''],
+  },
 };
 
 let cache = new Map();

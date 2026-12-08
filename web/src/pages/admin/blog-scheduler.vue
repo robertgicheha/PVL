@@ -1,5 +1,8 @@
 <script setup>
 const { data, error: loadError, load } = useAdminData('/api/admin/blog/plan');
+// The schedule (days, times, how many months) is the admin's setting: editors see it but cannot change it.
+const user = useAdminUser();
+const isAdmin = computed(() => user.value?.role === 'admin');
 const form = reactive({ enabled: true, mode: 'auto', startDate: '', months: 12, weeks: [1, 3], days: [1, 4], hour: 9, leadDays: 3 });
 const current = ref(null); // the plan row being edited
 const error = ref('');
@@ -81,8 +84,10 @@ const when = (v) => (v ? new Date(v).toLocaleString('en-KE', { timeZone: 'Africa
       </dl>
       <p v-if="!data.ai" class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">AI is not set up. Posts that already have article text will still publish on time; for the rest, add a key in <RouterLink to="/admin/settings/ai" class="link">Settings &gt; AI</RouterLink> or paste the article into the item.</p>
 
-      <form class="panel grid gap-4 md:grid-cols-2 lg:grid-cols-4" @submit.prevent="saveSchedule(false)">
+      <form class="panel" @submit.prevent="saveSchedule(false)">
+       <fieldset :disabled="!isAdmin" class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <h2 class="md:col-span-2 lg:col-span-4">Schedule</h2>
+        <p v-if="!isAdmin" class="rounded-lg bg-[var(--adm-soft)] px-3 py-2 text-sm md:col-span-2 lg:col-span-4"><Icon name="shield" class="mr-1 inline size-4" />Set by the admin. You can see the schedule, but only an admin can change the days, times or how many posts are planned.</p>
         <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="form.enabled" type="checkbox"> Automatic posting is on</label>
         <label><span class="label">When an article is ready</span><select v-model="form.mode" class="input"><option value="auto">Schedule it and tell the team (they can still edit or cancel)</option><option value="review">Save as a draft until a person approves</option></select></label>
         <label><span class="label">First month of the plan</span><input v-model="form.startDate" type="date" class="input"></label>
@@ -91,7 +96,8 @@ const when = (v) => (v ? new Date(v).toLocaleString('en-KE', { timeZone: 'Africa
         <fieldset><legend class="label">Days</legend><label v-for="[n, d] in DAYS" :key="n" class="mr-3 inline-flex gap-1 text-sm"><input type="checkbox" :checked="form.days.includes(n)" @change="toggle(form.days, n)"> {{ d }}</label></fieldset>
         <label><span class="label">Time (East Africa Time, hour)</span><input v-model.number="form.hour" type="number" min="5" max="20" class="input"></label>
         <label><span class="label">Write this many days ahead</span><input v-model.number="form.leadDays" type="number" min="1" max="14" class="input"></label>
-        <div class="flex flex-wrap gap-3 md:col-span-2 lg:col-span-4"><button class="btn-dark" :disabled="busy === 'sched'"><Icon name="save" class="size-4" />Save</button><button type="button" class="btn-line" @click="saveSchedule(true)"><Icon name="save" class="size-4" />Save and re-date unposted items</button></div>
+         <div v-if="isAdmin" class="flex flex-wrap gap-3 md:col-span-2 lg:col-span-4"><button class="btn-dark" :disabled="busy === 'sched'"><Icon name="save" class="size-4" />Save</button><button type="button" class="btn-line" @click="saveSchedule(true)"><Icon name="save" class="size-4" />Save and re-date unposted items</button></div>
+       </fieldset>
       </form>
 
       <section class="panel space-y-3">
@@ -102,7 +108,7 @@ const when = (v) => (v ? new Date(v).toLocaleString('en-KE', { timeZone: 'Africa
           </div>
         </div>
         <div class="flex flex-wrap gap-3">
-          <button type="button" class="btn-line" :disabled="busy === 'extend'" @click="extend">Renewal: add 12 more months</button>
+          <button v-if="isAdmin" type="button" class="btn-line" :disabled="busy === 'extend'" @click="extend">Renewal: add 12 more months</button>
           <button v-if="data.counts.needs_topic" type="button" class="btn-line" :disabled="busy === 'topics'" @click="suggest">{{ busy === 'topics' ? 'Thinking…' : `Suggest topics with AI (${data.counts.needs_topic} empty)` }}</button>
         </div>
         <div class="overflow-x-auto">

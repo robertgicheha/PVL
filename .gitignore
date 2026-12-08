@@ -20,3 +20,5 @@ api/uploads/media/
 .env.bak
 *.env.bak
 api/private/outbox.jsonl
+api/uploads/files/
+api/uploads/.incoming/

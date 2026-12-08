@@ -8,6 +8,9 @@ watch(settingsOpen, (open) => {
   custom.value = true;
 });
 const visible = computed(() => !decided.value || settingsOpen.value);
+// Daily counts for Dashboard > Cookie consent: how often the banner is shown and its categories opened.
+onMounted(() => { if (!decided.value) countBanner('shown'); });
+watch(custom, (open) => { if (open) countBanner('settings'); });
 const all = (value) => save({ analytics: value, marketing: value, functional: value });
 const categories = [
   ['functional', 'Live chat and maps', 'Lets us load the chat window and the embedded map.'],

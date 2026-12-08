@@ -55,6 +55,24 @@ async function savePassword() {
     changing.value = false;
   }
 }
+// ── Recovery codes: one-time codes for when the phone with the authenticator app is lost ──
+const recovering = ref(false);
+const recoveryPassword = ref('');
+const newCodes = ref([]);
+async function makeCodes() {
+  await run(async () => {
+    newCodes.value = (await adminFetch('/api/admin/profile/recovery-codes', { method: 'POST', body: { password: recoveryPassword.value } })).codes;
+    recoveryPassword.value = '';
+    recovering.value = false;
+    await load();
+  }, 'New recovery codes made. The old ones no longer work.');
+}
+function downloadCodes() {
+  const text = `Pawil Ventures dashboard: recovery codes for ${me.value.email}\n\nEach code works once, in place of the authenticator app's code.\n\n${newCodes.value.join('\n')}\n`;
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: 'pawil-recovery-codes.txt' });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 const signOutOthers = () => run(() => adminFetch('/api/admin/profile/sessions/sign-out-others', { method: 'POST' }), 'Other devices signed out.');
 
 // ── Figures and tables ──
@@ -76,7 +94,7 @@ const device = (agent = '') => `${/Edg\//.test(agent) ? 'Edge' : /Firefox/.test(
       <template #avatar>
         <div class="relative -mt-8 sm:-mt-12">
           <img v-if="me?.avatar" :src="me.avatar" :alt="me.name" class="size-28 rounded-full border-4 border-[var(--adm-surface)] object-cover shadow sm:size-32">
-          <span v-else class="grid size-28 place-items-center rounded-full border-4 border-[var(--adm-surface)] bg-gradient-to-br from-[#1470d6] to-[#0a2c47] text-3xl font-bold text-white shadow sm:size-32">{{ initials }}</span>
+          <span v-else class="grid size-28 place-items-center rounded-full border-4 border-[var(--adm-surface)] bg-gradient-to-br from-[#047cac] to-[#024864] text-3xl font-bold text-white shadow sm:size-32">{{ initials }}</span>
           <label class="icon-btn absolute right-0 bottom-1 !size-9 cursor-pointer !rounded-full border border-[var(--adm-line)] !bg-[var(--adm-surface)] shadow focus-within:outline-2" title="Change photo">
             <Icon name="pencil" class="size-4" /><span class="sr-only">Change photo</span>
             <input type="file" accept="image/*" class="sr-only" :disabled="busy" @change="photo">
@@ -92,6 +110,7 @@ const device = (agent = '') => `${/Edg\//.test(agent) ? 'Edge' : /Firefox/.test(
         <p class="font-medium capitalize">{{ me.job_title || me.role }}</p>
         <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
           <span v-if="me.location" class="inline-flex items-center gap-1"><Icon name="pin" class="size-4" />{{ me.location }}</span>
+          <span v-if="me.username" class="inline-flex items-center gap-1"><Icon name="user" class="size-4" />@{{ me.username }}</span>
           <span class="inline-flex items-center gap-1 break-all"><Icon name="mail" class="size-4" />{{ me.email }}</span>
           <span class="inline-flex items-center gap-1"><Icon name="calendar" class="size-4" />Joined {{ day(me.created_at) }}</span>
         </p>
@@ -169,6 +188,16 @@ const device = (agent = '') => `${/Edg\//.test(agent) ? 'Edge' : /Firefox/.test(
             <button class="btn-brand" :disabled="busy"><Icon name="save" class="size-4" />Save new password</button>
           </form>
           <div class="flex items-center justify-between gap-3 border-t border-[var(--adm-line)] py-3 text-sm"><span>Two-factor sign-in</span><span class="stage" :style="{ '--tone': me.totp_enabled ? 'var(--series-2)' : 'var(--series-4)' }">{{ me.totp_enabled ? 'On' : 'Set up at next sign-in' }}</span></div>
+          <div v-if="me.totp_enabled" class="flex items-center justify-between gap-3 border-t border-[var(--adm-line)] py-3 text-sm"><span>Recovery codes: <strong>{{ me.recoveryLeft }}</strong> left</span><button type="button" class="link" :aria-expanded="recovering" @click="recovering = !recovering">Make new codes</button></div>
+          <form v-if="recovering" class="space-y-3 pb-4" @submit.prevent="makeCodes">
+            <p class="text-xs text-ink-soft">New codes replace the old ones. Each works once if you lose your phone.</p>
+            <FormField v-model="recoveryPassword" label="Your password" type="password" autocomplete="current-password" required />
+            <button class="btn-brand" :disabled="busy"><Icon name="shield" class="size-4" />Make new codes</button>
+          </form>
+          <div v-if="newCodes.length" class="space-y-2 pb-4">
+            <ul class="grid grid-cols-2 gap-1.5 rounded-lg border border-[var(--adm-line)] p-3 font-mono text-sm"><li v-for="c in newCodes" :key="c" class="text-center">{{ c }}</li></ul>
+            <div class="flex gap-2"><button type="button" class="btn-line !min-h-9" @click="downloadCodes"><Icon name="download" class="size-4" />Download</button><button type="button" class="link text-xs" @click="newCodes = []">I have saved them</button></div>
+          </div>
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--adm-line)] pt-3 text-sm"><span>Signed-in devices: <strong>{{ data.counts.sessions }}</strong></span><button type="button" class="link" :disabled="busy || data.counts.sessions < 2" @click="signOutOthers">Sign out the others</button></div>
         </section>
         <section class="panel">

@@ -1,56 +1,101 @@
 <template>
-  <div>
-    <!-- ═══════════════ PAGE HERO ═══════════════ -->
-    <section class="relative overflow-hidden border-b border-border bg-background">
-      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 h-full w-full object-cover lg:w-2/3" />
-      <div class="hero-fade-x absolute inset-0"></div>
-      <div class="hero-fade-y absolute inset-0"></div>
-      <div class="relative container mx-auto px-6 max-w-6xl py-12 md:py-20">
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-muted-foreground">
-          <ol class="flex flex-wrap gap-2">
-            <li><router-link to="/" class="hover:underline underline-offset-2">Home</router-link> /</li>
-            <li v-for="([name, to], i) in crumbs" :key="to">
-              <router-link v-if="i < crumbs.length - 1" :to="to" class="hover:underline underline-offset-2">{{ name }} /</router-link>
-              <span v-else aria-current="page" class="font-semibold text-foreground">{{ name }}</span>
-            </li>
-          </ol>
+  <div class="st-page">
+    <!-- ═══════════════ HERO ═══════════════ -->
+    <section class="st-hero relative isolate overflow-hidden">
+      <img :src="heroImage" :srcset="imageSet(heroImage)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover" />
+      <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
+      <div class="mx-auto flex min-h-[26rem] w-full max-w-6xl flex-col justify-center px-5 pt-12 sm:px-6 lg:min-h-[32rem]" :class="featured.length ? 'pb-40' : 'pb-16'">
+        <nav aria-label="Breadcrumb" class="mb-5 text-xs text-blue-100">
+          <router-link to="/" class="hover:underline">Home</router-link> / <span aria-current="page" class="font-semibold text-white">Projects</span>
         </nav>
-        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-4">{{ banner?.eyebrow }}</span>
-        <h1 class="text-3xl md:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-foreground mb-5 max-w-3xl">Our construction projects</h1>
-        <p class="text-foreground text-sm md:text-base leading-relaxed max-w-lg">Construction work, current projects and proposed designs from our portfolio. Proposed designs are labelled.</p>
+        <p v-if="banner?.eyebrow" class="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">{{ banner.eyebrow }}</p>
+        <h1 class="max-w-2xl text-[2rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">Our construction projects</h1>
+        <p class="mt-4 max-w-lg text-[0.95rem] leading-relaxed text-blue-50 sm:text-lg">Homes, offices, fit-outs, industrial works and waterproofing across {{ countyCount }} counties in Kenya. Proposed designs are labelled.</p>
+        <div class="mt-7"><a href="#list" class="st-btn">Browse by location</a></div>
       </div>
     </section>
-    <!-- ═══════════════ FILTERS AND PROJECT CARDS ═══════════════ -->
-    <section class="py-16 md:py-24 bg-background">
-      <div class="container mx-auto px-6 max-w-6xl">
-        <h2 class="sr-only">Project list</h2>
-        <form class="grid max-w-xl gap-4 sm:grid-cols-2" @submit.prevent>
-          <FormField label="Service" as="select" :options="data?.categories || []" :model-value="query.category" @update:model-value="filter('category', $event)" />
-          <FormField label="County" as="select" :options="data?.counties || []" :model-value="query.county" @update:model-value="filter('county', $event)" />
-        </form>
-        <p class="mt-4 mb-6 text-sm text-muted-foreground" role="status">{{ data?.items.length || 0 }} projects</p>
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <router-link v-for="p in data?.items" :key="p.slug" :to="`/projects/${p.slug}`" class="group block rounded-2xl bg-card border border-border shadow-sm overflow-hidden hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-            <div class="aspect-[4/3] bg-muted overflow-hidden">
-              <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw" :alt="p.image_alt || p.title" width="640" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div class="p-5">
-                <p class="text-xs font-semibold text-primary mb-2">{{ p.category }}<template v-if="p.county"> · {{ p.county }}</template><template v-if="p.project_status === 'proposed'"> · Proposed design</template><template v-else-if="p.project_status === 'ongoing'"> · Ongoing</template></p>
-                <h3 class="text-base font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">{{ p.title }}</h3>
+
+    <!-- ═══════════════ FEATURED PROJECTS (overlapping the hero) ═══════════════ -->
+    <section v-if="featured.length" class="st-navy relative z-10 pb-12">
+      <ul class="mx-auto -mt-28 grid w-full max-w-6xl gap-5 px-5 sm:px-6 md:grid-cols-3">
+        <li v-for="p in featured" :key="p.slug">
+          <router-link :to="`/${p.slug}`" class="st-card group flex h-full flex-col">
+            <div class="aspect-[16/10] overflow-hidden bg-black/20"><img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 768px) 360px, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
+            <div class="flex grow items-end justify-between gap-4 p-5">
+              <span>
+                <span class="block text-base font-semibold leading-snug text-white line-clamp-2">{{ p.title }}</span>
+                <span class="mt-2 block text-xs text-blue-100">{{ meta(p) }}</span>
+              </span>
+              <span class="grid size-9 shrink-0 place-items-center rounded-full border border-white/70 text-white"><Icon name="arrow" class="size-4" /></span>
             </div>
           </router-link>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ═══════════════ FIGURES ═══════════════ -->
+    <section class="st-light">
+      <dl class="mx-auto grid w-full max-w-6xl grid-cols-2 gap-y-8 px-5 py-10 sm:px-6 lg:grid-cols-4 lg:divide-x lg:divide-border">
+        <div v-for="[number, label] in figures" :key="label" class="flex flex-col-reverse px-4 text-center">
+          <dt class="mt-1 text-xs text-muted-foreground">{{ label }}</dt>
+          <dd class="text-3xl font-semibold tabular-nums text-primary">{{ number }}</dd>
         </div>
-        <p v-if="data && !data.items.length" class="rounded-2xl bg-card border border-border shadow-sm p-8 text-center text-foreground">No projects match those filters. <router-link to="/projects" class="font-semibold text-primary">Clear filters</router-link></p>
+      </dl>
+    </section>
+
+    <!-- ═══════════════ PROJECTS BY LOCATION ═══════════════ -->
+    <section id="list" class="scroll-mt-16 bg-background">
+      <div class="mx-auto w-full max-w-6xl px-5 py-12 sm:px-6 md:py-16">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <h2 class="st-title">Projects by location</h2>
+          <label class="flex items-center gap-2 text-xs text-muted-foreground">Service
+            <select class="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" :value="query.category" @change="filter('category', ($event.target as HTMLSelectElement).value)">
+              <option value="">All services</option>
+              <option v-for="c in data?.categoryTotals || []" :key="c.category" :value="c.category">{{ c.category }} ({{ c.total }})</option>
+            </select>
+          </label>
+        </div>
+        <!-- County chips: scroll sideways on phones. -->
+        <nav aria-label="Filter by county" class="-mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+          <button v-for="c in chips" :key="c.value" type="button" class="shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors" :aria-pressed="query.county === c.value"
+            :class="query.county === c.value ? 'border-primary bg-primary text-white' : 'border-border bg-card text-foreground hover:border-primary'" @click="filter('county', c.value)">{{ c.label }}</button>
+        </nav>
+        <p class="sr-only" role="status">{{ data?.items.length || 0 }} projects</p>
+
+        <div v-for="group in groups" :key="group.name" class="mt-10">
+          <h3 class="flex items-baseline gap-3 border-b border-border pb-3 text-lg font-semibold text-foreground">
+            <Icon name="pin" class="size-5 self-center text-primary" />{{ group.name }}<span class="text-xs font-normal text-muted-foreground">{{ group.items.length }} project{{ group.items.length === 1 ? '' : 's' }}</span>
+          </h3>
+          <ul class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <li v-for="p in group.items" :key="p.slug">
+              <router-link :to="`/${p.slug}`" class="group flex h-full flex-col overflow-hidden border border-border bg-card transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg">
+                <div class="relative aspect-[16/10] overflow-hidden bg-muted">
+                  <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <span v-if="stages[p.project_status]" class="absolute left-3 top-3 rounded-sm bg-[var(--st-deep)]/85 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{{ stages[p.project_status] }}</span>
+                </div>
+                <div class="flex grow flex-col p-5">
+                  <p class="text-xs font-semibold text-primary">{{ p.category }}</p>
+                  <h4 class="mt-1.5 text-base font-semibold leading-snug text-foreground line-clamp-2 group-hover:text-primary">{{ p.title }}</h4>
+                  <p v-if="p.location || p.client_public" class="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground"><Icon name="pin" class="size-3.5" />{{ [p.location, p.client_public].filter(Boolean).join(' · ') }}</p>
+                </div>
+              </router-link>
+            </li>
+          </ul>
+        </div>
+        <p v-if="data && !data.items.length" class="mt-8 border border-border bg-card p-8 text-center text-foreground">No projects match those filters. <router-link to="/projects" class="font-semibold text-primary">Clear filters</router-link></p>
       </div>
     </section>
-    <!-- ═══════════════ FINAL CTA ═══════════════ -->
-    <section class="border-t border-border bg-muted/50">
-      <div class="text-center px-6 py-12">
-        <h2 class="text-2xl font-bold text-foreground leading-tight tracking-tight mb-2">Ready to talk about your project?</h2>
-        <p class="text-sm text-muted-foreground leading-relaxed mb-6 max-w-xl mx-auto">Tell us what you want to build, repair or protect.</p>
-        <div class="flex flex-wrap items-center justify-center gap-4">
-          <router-link to="/get-a-quote" class="inline-flex items-center justify-center gap-2 px-7 py-3 bg-primary text-white text-sm font-semibold rounded-md hover:bg-primary-hover transition-all disabled:opacity-50">Get a Quote <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></router-link>
-          <a :href="whatsappLink(site.whatsapp, 'Hello Pawil Ventures, I would like to discuss a project.')" target="_blank" rel="noopener" class="inline-flex items-center px-7 py-3 border border-primary text-primary text-sm font-semibold rounded-md hover:bg-primary hover:text-white transition-all">WhatsApp us</a>
+
+    <!-- ═══════════════ CALL TO ACTION ═══════════════ -->
+    <section class="st-navy">
+      <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-12 sm:px-6">
+        <div>
+          <h2 class="text-2xl font-semibold text-white">Ready to talk about your project?</h2>
+          <p class="mt-2 text-sm text-blue-100">Tell us what you want to build, repair or protect.</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <router-link to="/get-a-quote" class="st-btn">Get a Quote</router-link>
+          <a :href="whatsappLink(site.whatsapp, 'Hello Pawil Ventures, I would like to discuss a project.')" target="_blank" rel="noopener" class="st-btn-light">WhatsApp us</a>
         </div>
       </div>
     </section>
@@ -58,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-// PROJECTS LIST with service and county filters.
+// PROJECTS, grouped by county, with county and service filters. Same layout as the About page.
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useApi, useSite, whatsappLink, imageSet } from '../../composables/useSite.js';
@@ -66,11 +111,40 @@ import { usePageSeo } from '../../composables/useSeo.js';
 
 const { data: site } = await useSite();
 const route = useRoute();
-const banner = computed(() => site.value.banners?.[route.path] || null);
 const router = useRouter();
-const query = computed(() => ({ category: route.query.category || '', county: route.query.county || '' }));
+const banner = computed(() => site.value.banners?.[route.path] || null);
+const query = computed(() => ({ category: String(route.query.category || ''), county: String(route.query.county || '') }));
 const { data } = await useApi('/api/public/projects', { query });
-const filter = (key: string, value: string) => router.push({ query: { ...route.query, [key]: value || undefined } });
+const filter = (key: string, value: string) => router.replace({ query: { ...route.query, [key]: value || undefined }, hash: '#list' });
+
+const stages: Record<string, string> = { proposed: 'Proposed design', ongoing: 'Ongoing' };
+const meta = (p: any) => [p.category, p.location || p.county].filter(Boolean).join(' · ') + (p.project_status === 'proposed' ? ' · Proposed design' : '');
+
+const items = computed<any[]>(() => data.value?.items || []);
+const featured = computed(() => (query.value.county || query.value.category ? [] : items.value.filter((p) => p.featured && p.image).slice(0, 3)));
+const heroImage = computed(() => banner.value?.image || featured.value[0]?.image || items.value.find((p) => p.image)?.image || '/brand/hero-1280.webp');
+const countyCount = computed(() => data.value?.countyTotals?.length || 0);
+const chips = computed(() => [{ value: '', label: 'All locations' }, ...(data.value?.countyTotals || []).map((c: any) => ({ value: c.county, label: `${c.county} (${c.total})` }))]);
+const figures = computed(() => [
+  [items.value.length, query.value.county || query.value.category ? 'Projects shown' : 'Projects in our portfolio'],
+  [countyCount.value, 'Counties with projects'],
+  [data.value?.categoryTotals?.length || 0, 'Kinds of work'],
+  [items.value.filter((p) => p.project_status !== 'proposed').length, 'Built or under way'],
+]);
+
+// One group per county, the counties with most projects first; projects without a county last.
+const groups = computed(() => {
+  const order = (data.value?.countyTotals || []).map((c: any) => c.county);
+  const map = new Map<string, any[]>();
+  for (const p of items.value) {
+    const name = p.county ? `${p.county} County` : 'Other locations';
+    if (!map.has(name)) map.set(name, []);
+    map.get(name)!.push(p);
+  }
+  const rank = (name: string) => { const i = order.indexOf(name.replace(/ County$/, '')); return i < 0 ? 999 : i; };
+  return [...map].map(([name, list]) => ({ name, items: list })).sort((a, b) => rank(a.name) - rank(b.name));
+});
+
 const crumbs = [['Projects', '/projects']];
-usePageSeo({ title: 'Construction Projects in Kenya | Pawil Ventures', description: 'Homes, shop fit-outs, industrial renovations and waterproofing projects by Pawil Ventures. Filter by service and county.', crumbs });
+usePageSeo({ title: 'Construction Projects in Kenya | Pawil Ventures', description: 'Homes, offices, fit-outs, industrial works and waterproofing by Pawil Ventures in Kajiado, Nairobi, Kiambu and more. Browse by location.', crumbs });
 </script>

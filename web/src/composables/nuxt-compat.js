@@ -3,7 +3,22 @@
 import { ofetch } from 'ofetch';
 import { effectScope, ref, watch } from 'vue';
 
-export const $fetch = ofetch;
+// Data the web server put in the page (serve/server.js, <script id="pv-data">): the first request for each address
+// is answered from it without a round trip. Each answer is used once, so later visits to the page load fresh data.
+const preloaded = (() => {
+  if (typeof document === 'undefined') return {};
+  try { return JSON.parse(document.getElementById('pv-data')?.textContent || '{}'); } catch { return {}; }
+})();
+const plain = (options) => (!options.method || String(options.method).toUpperCase() === 'GET')
+  && !Object.values(options.query || options.params || {}).some((v) => v !== undefined && v !== null && v !== '');
+export const $fetch = Object.assign((url, options = {}) => {
+  if (typeof url === 'string' && url in preloaded && plain(options)) {
+    const value = preloaded[url];
+    delete preloaded[url];
+    return Promise.resolve(value);
+  }
+  return ofetch(url, options);
+}, { raw: ofetch.raw, native: ofetch.native, create: ofetch.create });
 
 const states = {};
 /** A value shared by every component, like a tiny store. */

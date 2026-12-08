@@ -9,39 +9,47 @@
 @import "./admin.css";
 @import "./stratech.css";
 
-/* Brand: Pawil blue #199de9 (accent) with deep navy. brand-700 is the AA-safe
-   shade for text and buttons on white; brand-500 is for decoration only. */
+/* Arial sized to Poppins' measurements, shown until Poppins arrives, so the text does not move when it does. */
+@font-face {
+  font-family: "Poppins Fallback";
+  src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Roboto");
+  size-adjust: 112.16%; ascent-override: 93.62%; descent-override: 31.21%; line-gap-override: 8.92%;
+}
+
+/* Official brand colours: blue #05A7E8, white #F0F4F4, grey #4E4F50 (Dashboard > Settings > Brand colours).
+   These are the defaults; composables/useBrand.js recomputes every shade from the saved colours when the site loads.
+   brand-700 is the readable (WCAG AA) blue for text on white; brand-500 is the brand blue itself. */
 @theme {
-  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
   /* Logo blue and logo steel grey. brand-700 is the AA-safe shade for text and buttons; brand-500 is for decoration. */
-  --color-brand-50: #eaf5fd;
-  --color-brand-100: #d3eafb;
-  --color-brand-200: #a9d6f7;
-  --color-brand-300: #7fc3f3;
-  --color-brand-500: #199de9;
-  --color-brand-700: #0b72b3;
-  --color-brand-800: #095c92;
-  --color-brand-900: #0a4670;
+  --color-brand-50: #ebf8fd;
+  --color-brand-100: #d7f1fb;
+  --color-brand-200: #aae1f7;
+  --color-brand-300: #76cff2;
+  --color-brand-500: #05a7e8;
+  --color-brand-700: #03729e;
+  --color-brand-800: #036890;
+  --color-brand-900: #035475;
   /* Deep navy built from the logo blue: the dark bands of the website. */
-  --color-navy-950: #061c2e;
-  --color-navy-900: #0a2c47;
-  --color-navy-800: #0b4468;
-  --color-navy-700: #0d5d8a;
-  --color-steel-50: #f0f2f4;
-  --color-steel-100: #e1e5e8;
-  --color-steel-200: #c8ced3;
-  --color-steel-300: #a8b0b7;
-  --color-steel-500: #787e84;
-  --color-steel-600: #62686e;
-  --color-steel-700: #4c5258;
-  --color-steel-800: #343a40;
-  --color-steel-900: #232a30;
-  --color-ink: #16212b;
-  --color-night: #1b2630;
-  --color-ink-soft: #46535f;
-  --color-mist: #e8f1f7;
-  --color-line: #d3e0ea;
+  --color-navy-950: #023e56;
+  --color-navy-900: #035778;
+  --color-navy-800: #035d81;
+  --color-navy-700: #04709b;
+  --color-steel-50: #f4f4f5;
+  --color-steel-100: #e6e6e7;
+  --color-steel-200: #cdcece;
+  --color-steel-300: #afb0b0;
+  --color-steel-500: #7a7b7c;
+  --color-steel-600: #606162;
+  --color-steel-700: #4e4f50;
+  --color-steel-800: #3b3b3c;
+  --color-steel-900: #2b2b2c;
+  --color-ink: #232424;
+  --color-night: #2b2b2c;
+  --color-ink-soft: #4e4f50;
+  --color-mist: #e4f0f3;
+  --color-line: #d9dddd;
   --radius-xl: 0.25rem;
   --radius-2xl: 0.375rem;
   --radius-3xl: 0.5rem;
@@ -51,19 +59,19 @@
    border-border, bg-primary and so on). Their dark values are in theme.css. */
 @theme static {
   --color-background: #ffffff;
-  --color-foreground: #16212b;
+  --color-foreground: #232424;
   --color-card: #ffffff;
-  --color-muted: #e8f1f7;
-  --color-muted-foreground: #46535f;
-  --color-border: #d3e0ea;
-  --color-primary: #0b72b3;
-  --color-primary-hover: #095c92;
-  --color-primary-on-dark: #7fc3f3;
+  --color-muted: #f0f4f4;
+  --color-muted-foreground: #4e4f50;
+  --color-border: #d9dddd;
+  --color-primary: #03729e;
+  --color-primary-hover: #036890;
+  --color-primary-on-dark: #5dc6f0;
 }
 
 @layer base {
   html { scroll-behavior: smooth; }
-  body { @apply bg-[#f3f8fc] font-sans text-ink antialiased; }
+  body { @apply font-sans text-ink antialiased; background-color: var(--brand-light, #f0f4f4); }
   h1, h2, h3, h4 { @apply font-bold tracking-tight; text-wrap: balance; }
   /* Serif display headings, as in the approved theme. The dashboard keeps the plain sans-serif. */
   h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
@@ -135,3 +143,12 @@
 /* Links in a designed page are underlined only where the design asks for it. */
 @layer components { :where(.designed-page, .site-canvas) :where(#pagebuilder) a:not([class*="underline"]) { text-decoration: none; } }
 @layer components { :where(.designed-page, .site-canvas) :where(#pagebuilder) :is(ol, ul):not([class*="list-"]) { list-style: none; padding-left: 0; } }
+
+/* ═══ Buttons: one colour for every button on the website (Dashboard > Settings > Brand colours) ═══
+   Not in a layer on purpose, so it wins over the utility classes written on each button. */
+:root { --btn-bg: #047cac; --btn-fg: #ffffff; --btn-hover: #036b94; --btn-radius: 6px; --brand-light: #f0f4f4; }
+.site-shell :is(.btn-brand, .btn-dark, .st-btn, a.bg-primary.text-white, button.bg-primary.text-white, a.bg-primary.text-primary-foreground) {
+  background-color: var(--btn-bg); color: var(--btn-fg); border-radius: var(--btn-radius);
+}
+.site-shell :is(.btn-brand, .btn-dark, .st-btn, a.bg-primary.text-white, button.bg-primary.text-white):hover:not(:disabled) { background-color: var(--btn-hover); }
+.site-shell :is(a, button).border-primary.text-primary:not(.bg-primary) { border-radius: var(--btn-radius); }

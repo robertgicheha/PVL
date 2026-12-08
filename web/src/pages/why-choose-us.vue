@@ -2,7 +2,7 @@
   <div class="st-page">
     <!-- ═══════════════ HERO (photo and words from Dashboard > Pages) ═══════════════ -->
     <section class="st-hero relative isolate overflow-hidden">
-      <img :src="heroImage" :srcset="imageSet(heroImage)" sizes="100vw" :alt="page.hero_image_alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover lg:w-4/5" />
+      <img :src="heroImage" :srcset="imageSet(heroImage)" sizes="100vw" :alt="page.hero_image_alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover" />
       <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
       <div class="mx-auto w-full max-w-6xl px-6 flex min-h-[30rem] flex-col justify-center pt-14 pb-40 lg:min-h-[36rem]">
         <nav aria-label="Breadcrumb" class="mb-6 text-xs text-blue-100">
@@ -62,7 +62,7 @@
         </div>
         <ul class="mt-9 grid gap-6 md:grid-cols-3">
           <li v-for="p in featured" :key="p.slug">
-            <router-link :to="`/projects/${p.slug}`" class="st-card group flex h-full flex-col">
+            <router-link :to="`/${p.slug}`" class="st-card group flex h-full flex-col">
               <div class="aspect-[16/10] overflow-hidden"><img :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 768px) 360px, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
               <div class="flex grow items-end justify-between gap-4 p-5">
                 <span>
@@ -91,6 +91,9 @@
         </ol>
       </div>
     </section>
+
+    <!-- ═══════════════ COMPANY PROFILE: TURN THE PAGES, DOWNLOAD OR SHARE ═══════════════ -->
+    <CompanyProfileBook heading="See why clients choose us: read our profile" />
 
     <!-- ═══════════════ PAGE TEXT (from Dashboard > Pages) ═══════════════ -->
     <BuiltPage v-if="page.builder_html" :html="page.builder_html" />
@@ -126,6 +129,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useContent, useSite, whatsappLink, imageSet } from '../composables/useSite.js';
 import { usePageSeo } from '../composables/useSeo.js';
+import CompanyProfileBook from '../components/CompanyProfileBook.vue';
 
 const { data: site } = await useSite();
 const route = useRoute();

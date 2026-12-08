@@ -57,5 +57,6 @@ export default defineConfig({
     port: 3000,
     proxy: { '/api': api, '/uploads': api },
   },
-  build: { target: 'es2022', sourcemap: false },
+  // The manifest tells the web server which files each page needs, so it can ask the browser to fetch them early.
+  build: { target: 'es2022', sourcemap: false, manifest: true },
 });

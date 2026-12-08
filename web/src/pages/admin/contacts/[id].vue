@@ -53,7 +53,7 @@ const timeline = computed(() => ({
   <div v-if="contact" class="space-y-5">
     <!-- ═══════════════ BANNER AND PERSON ═══════════════ -->
     <DashHero>
-      <template #avatar><span class="grid size-24 place-items-center rounded-full border-4 border-[var(--adm-surface)] bg-gradient-to-br from-[#1470d6] to-[#0a2c47] text-2xl font-bold text-white shadow">{{ initials }}</span></template>
+      <template #avatar><span class="grid size-24 place-items-center rounded-full border-4 border-[var(--adm-surface)] bg-gradient-to-br from-[#047cac] to-[#024864] text-2xl font-bold text-white shadow">{{ initials }}</span></template>
       <template #back><RouterLink to="/admin/contacts" class="link mb-1 !text-xs">&larr; All contacts</RouterLink></template>
       <template #title>{{ displayName }}</template>
       <template #about>

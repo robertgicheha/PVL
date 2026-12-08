@@ -48,9 +48,9 @@ const move = (e) => { glow.x = (e.clientX / window.innerWidth) * 100; glow.y = (
       <!-- Building site -->
       <svg viewBox="0 0 360 320" class="mx-auto w-full max-w-sm" role="img" aria-label="A crane building a wall, one brick at a time">
         <defs>
-          <linearGradient id="err-brick" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fc3f3" /><stop offset="1" stop-color="#199de9" /></linearGradient>
+          <linearGradient id="err-brick" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#76cff2" /><stop offset="1" stop-color="#05a7e8" /></linearGradient>
         </defs>
-        <line x1="20" y1="290" x2="340" y2="290" stroke="#7fc3f3" stroke-opacity=".5" stroke-width="2" />
+        <line x1="20" y1="290" x2="340" y2="290" stroke="#76cff2" stroke-opacity=".5" stroke-width="2" />
         <!-- wall: rows of bricks fall into place -->
         <g v-for="(row, r) in [0, 1, 2, 3]" :key="r">
           <rect v-for="c in (r % 2 ? 4 : 5)" :key="c" class="err-brick" :style="{ '--n': r * 5 + c }" :x="40 + (c - 1) * 50 + (r % 2 ? 25 : 0)" :y="262 - r * 28" width="46" height="24" rx="3" fill="url(#err-brick)" :opacity="0.55 + r * 0.1" />
@@ -58,7 +58,7 @@ const move = (e) => { glow.x = (e.clientX / window.innerWidth) * 100; glow.y = (
         <!-- crane -->
         <g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M334 290V60M322 290V60l12 12-12 12 12 12-12 12 12 12-12 12" stroke-opacity=".7" stroke-width="2" />
-          <g class="err-arm"><path d="M100 60H350M334 60l-70-30M334 60l16-30M100 60l40-30" /><g class="err-hook"><path d="M150 60V120" stroke-width="2" /><rect x="138" y="120" width="24" height="12" rx="2" fill="#199de9" stroke="none" /></g></g>
+          <g class="err-arm"><path d="M100 60H350M334 60l-70-30M334 60l16-30M100 60l40-30" /><g class="err-hook"><path d="M150 60V120" stroke-width="2" /><rect x="138" y="120" width="24" height="12" rx="2" fill="#05a7e8" stroke="none" /></g></g>
         </g>
         <circle class="err-spark" cx="350" cy="60" r="4" fill="#fde68a" />
       </svg>
@@ -67,7 +67,7 @@ const move = (e) => { glow.x = (e.clientX / window.innerWidth) * 100; glow.y = (
 </template>
 
 <style scoped>
-.err { background: linear-gradient(150deg, #061c2e 0%, #0a2e4a 55%, #0c4a75 100%); }
+.err { background: linear-gradient(150deg, var(--color-navy-950) 0%, var(--color-navy-900) 55%, var(--color-navy-800) 100%); }
 .err-grid {
   background-image: linear-gradient(rgb(127 195 243 / 0.08) 1px, transparent 1px), linear-gradient(90deg, rgb(127 195 243 / 0.08) 1px, transparent 1px);
   background-size: 44px 44px;
@@ -81,7 +81,7 @@ const move = (e) => { glow.x = (e.clientX / window.innerWidth) * 100; glow.y = (
 
 .err-number { font-family: var(--font-display); letter-spacing: -0.04em; }
 .err-digit {
-  background: linear-gradient(100deg, #fff 20%, #7fc3f3 45%, #199de9 55%, #fff 80%);
+  background: linear-gradient(100deg, #fff 20%, #76cff2 45%, #05a7e8 55%, #fff 80%);
   background-size: 250% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: digit-in 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--i) * 0.12s) backwards, shimmer 5s ease-in-out calc(1s + var(--i) * 0.2s) infinite;

@@ -93,8 +93,8 @@ onBeforeUnmount(() => clearTimeout(leaving));
       <g v-for="p in pins" :key="p.name" class="pin" :class="{ 'is-live': interactive, 'is-on': hover?.name === p.name }"
         :tabindex="interactive ? 0 : undefined" :role="interactive ? 'button' : undefined" :aria-label="`${p.name}: ${p.total} ${p.total === 1 ? 'project' : 'projects'}`"
         @pointerenter="show(p)" @pointerleave="hide" @focus="show(p)" @blur="hide" @click="open(p.name)" @keydown.enter.prevent="open(p.name)" @keydown.space.prevent="open(p.name)">
-        <circle :cx="p.cx" :cy="p.cy" r="13" fill="#199de9" opacity=".18" class="halo" />
-        <circle :cx="p.cx" :cy="p.cy" r="5.5" fill="#199de9" stroke="#fff" stroke-width="2" />
+        <circle :cx="p.cx" :cy="p.cy" r="13" fill="#05a7e8" opacity=".18" class="halo" />
+        <circle :cx="p.cx" :cy="p.cy" r="5.5" fill="#05a7e8" stroke="#fff" stroke-width="2" />
         <circle :cx="p.cx" :cy="p.cy" r="10" fill="transparent" />
         <title v-if="!interactive">{{ p.name }}: {{ p.total }}</title>
       </g>
@@ -115,7 +115,7 @@ onBeforeUnmount(() => clearTimeout(leaving));
       <article v-if="project">
         <div class="relative">
           <img v-if="project.image" :src="project.image" :alt="project.image_alt || project.title" class="aspect-[16/9] w-full object-cover">
-          <button type="button" class="absolute top-2 right-2 grid size-10 place-items-center rounded-full bg-white text-[#0a2c47] shadow" aria-label="Close" @click="close"><Icon name="close" class="size-5" /></button>
+          <button type="button" class="absolute top-2 right-2 grid size-10 place-items-center rounded-full bg-white text-navy-900 shadow" aria-label="Close" @click="close"><Icon name="close" class="size-5" /></button>
         </div>
         <div class="p-5 sm:p-6">
           <h3 id="map-project-title" class="text-lg font-bold leading-snug text-foreground">{{ project.title }}</h3>
@@ -125,7 +125,7 @@ onBeforeUnmount(() => clearTimeout(leaving));
           </dl>
           <div v-if="detail?.scope" class="mt-4 text-sm"><p class="text-[11px] text-muted-foreground">Scope</p><p class="mt-1 whitespace-pre-line leading-relaxed">{{ detail.scope }}</p></div>
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <RouterLink :to="`/projects/${project.slug}`" class="btn-brand">View full project <Icon name="arrow" class="size-4" /></RouterLink>
+            <RouterLink :to="`/${project.slug}`" class="btn-brand">View full project <Icon name="arrow" class="size-4" /></RouterLink>
             <div v-if="list.length > 1" class="flex items-center gap-2 text-xs">
               <button type="button" class="btn-line !min-h-9 !px-3 !py-1" aria-label="Previous project" @click="index = (index + list.length - 1) % list.length">‹</button>
               <span>{{ index + 1 }} of {{ list.length }} in {{ county }}</span>

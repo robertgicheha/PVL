@@ -9,6 +9,7 @@ onMounted(() => {
 });
 const code = ref('');
 const challenge = ref(null);
+const useRecovery = ref(false); // the phone is lost: a recovery code from account setup works once instead
 const { busy, message, submit } = useSubmit();
 
 async function signIn() {
@@ -20,14 +21,15 @@ async function verify() {
   if (!result) return;
   useAdminUser().value = result.user;
   form.password = '';
-  await navigateTo('/admin');
+  if (result.recoveryLeft !== undefined) window.alert(`Signed in with a recovery code. ${result.recoveryLeft} left. Make new codes under My profile.`);
+  await navigateTo(result.user.role === 'editor' ? '/editor' : '/admin');
 }
 </script>
 
 <template>
   <AuthPanel :title="challenge ? 'Verify it is you' : 'Dashboard sign in'" :intro="challenge ? 'One more step to protect the website.' : 'For Pawil Ventures staff. Use the account you were given.'">
     <form v-if="!challenge" class="mt-6 space-y-4" autocomplete="off" @submit.prevent="signIn">
-      <FormField v-model="form.email" label="Email" type="email" name="pv-email" autocomplete="off" :readonly="locked" placeholder="Enter your email" required @focus="locked = false" />
+      <FormField v-model="form.email" label="Email or username" type="text" name="pv-email" autocomplete="off" autocapitalize="none" spellcheck="false" :readonly="locked" placeholder="Enter your email or username" required @focus="locked = false" />
       <FormField v-model="form.password" label="Password" type="password" name="pv-pass" autocomplete="new-password" :readonly="locked" placeholder="Enter your password" required @focus="locked = false" />
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <label class="flex min-h-10 cursor-pointer items-center gap-2"><input v-model="form.remember" type="checkbox" class="size-4 accent-brand-700"> Remember me</label>
@@ -41,9 +43,11 @@ async function verify() {
         <img :src="challenge.qr" alt="QR code for your authenticator app" class="mx-auto size-44">
         <p class="text-xs break-all text-ink-soft">Or enter this key manually: <code>{{ challenge.secret }}</code></p>
       </template>
-      <FormField v-model="code" label="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required />
+      <FormField v-if="!useRecovery" v-model="code" label="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required />
+      <FormField v-else v-model="code" label="Recovery code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="9" pattern="[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}" placeholder="xxxx-xxxx" required />
+      <button v-if="challenge.step === 'totp'" type="button" class="link text-sm" @click="useRecovery = !useRecovery; code = ''">{{ useRecovery ? 'Use the code from my app' : 'Lost your phone? Use a recovery code' }}</button>
       <button class="btn w-full rounded-full bg-navy-900 py-3 text-white hover:bg-navy-800" :disabled="busy">{{ busy ? 'Checking…' : 'Sign in' }}</button>
-      <button type="button" class="link w-full justify-center" @click="challenge = null; code = ''">Start again</button>
+      <button type="button" class="link w-full justify-center" @click="challenge = null; code = ''; useRecovery = false">Start again</button>
     </form>
   </AuthPanel>
 </template>

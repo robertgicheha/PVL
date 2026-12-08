@@ -77,6 +77,32 @@ export function cleanBranding(input) {
   };
 }
 
+// Official brand colours: blue #05A7E8, white #F0F4F4, grey #4E4F50. Every colour on the website is worked out from these.
+export const THEME = {
+  primary: '#05A7E8', secondary: '#4E4F50', light: '#F0F4F4',
+  buttonBg: '#05A7E8', buttonText: '#FFFFFF', buttonHover: '', buttonRadius: 6,
+  linkColor: '', darkBand: '', headingColor: '',
+};
+
+export async function getTheme() {
+  return { ...THEME, ...((await getSetting('theme', {})) || {}) };
+}
+
+export function cleanTheme(input = {}) {
+  const colour = (key, optional) => {
+    const v = clip(input[key], 7).trim();
+    if (!v && optional) return '';
+    if (!/^#[0-9a-f]{6}$/i.test(v)) throw new HttpError(400, `${key}: use a colour such as #05A7E8`);
+    return v.toUpperCase();
+  };
+  return {
+    primary: colour('primary'), secondary: colour('secondary'), light: colour('light'),
+    buttonBg: colour('buttonBg'), buttonText: colour('buttonText'), buttonHover: colour('buttonHover', true),
+    buttonRadius: Math.min(30, Math.max(0, Math.round(Number(input.buttonRadius) || 0))),
+    linkColor: colour('linkColor', true), darkBand: colour('darkBand', true), headingColor: colour('headingColor', true),
+  };
+}
+
 export async function getMaintenance() {
   return { ...MAINTENANCE, ...((await getSetting('maintenance', {})) || {}) };
 }

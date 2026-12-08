@@ -22,6 +22,8 @@ function toForm(row) {
     let value = row[f.name];
     if (f.type === 'datetime') value = toEatInput(value);
     else if (f.type === 'faqs' || f.type === 'gallery') value = [...(value || [])];
+    else if (f.type === 'files') value = (Array.isArray(value) ? value : []).map((d) => ({ ...d }));
+    else if (f.type === 'plan') value = value && typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : {};
     else if (f.type === 'boolean') value = Boolean(value);
     else if (value == null) value = f.type === 'select' ? f.options[0] : f.type === 'number' ? 0 : '';
     return [f.name, value];
@@ -90,10 +92,10 @@ const mainFields = computed(() => {
   if (writing) [titleKey.value, introKey.value, bodyKey.value].forEach((k) => taken.add(k));
   return resource.value.fields.filter((f) => !taken.has(f.name));
 });
-const wide = (f) => ['richtext', 'textarea', 'faqs', 'gallery', 'image'].includes(f.type) || ['title', 'name', 'question'].includes(f.name);
+const wide = (f) => ['richtext', 'textarea', 'faqs', 'gallery', 'image', 'files', 'file', 'plan'].includes(f.type) || ['title', 'name', 'question'].includes(f.name);
 
 // ── Search preview, public address and AI ──
-const PREFIX = { posts: '/blog/', services: '/services/', projects: '/projects/', locations: '/locations/', industries: '/industries/', pages: '/p/' };
+const PREFIX = { posts: '/blog/', services: '/services/', projects: '/', locations: '/locations/', industries: '/industries/', pages: '/p/', downloads: '/downloads/' };
 const OWN = { home: '/', about: '/about', 'why-choose-us': '/why-choose-us', industries: '/industries', testimonials: '/testimonials', 'privacy-policy': '/privacy', 'terms-and-conditions': '/terms' };
 const address = computed(() => {
   const slug = form.value?.slug || '';
@@ -191,6 +193,12 @@ const checklist = computed(() => {
                   <RichEditor v-model="form[f.name]" :context="about" />
                 </template>
                 <ImagePicker v-else-if="f.type === 'image'" v-model="form[f.name]" :label="f.label" @alt="`${f.name}_alt` in form && !form[`${f.name}_alt`] && (form[`${f.name}_alt`] = $event)" />
+                <FileList v-else-if="f.type === 'files'" v-model="form[f.name]" :label="f.label" />
+                <FileField v-else-if="f.type === 'file'" v-model="form[f.name]" :label="f.label" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" />
+                <fieldset v-else-if="f.type === 'plan'" class="rounded-xl border border-[var(--adm-line)] p-4">
+                  <legend class="label px-1">{{ f.label }}</legend>
+                  <FloorPlanStudio v-model="form[f.name]" :project="form" />
+                </fieldset>
                 <template v-else-if="f.type === 'gallery'">
                   <span class="label">{{ f.label }}</span>
                   <ul class="flex flex-wrap gap-2">
@@ -212,7 +220,7 @@ const checklist = computed(() => {
                   <label class="label" :for="f.name">{{ f.label }}</label>
                   <select :id="f.name" v-model="form[f.name]" class="input"><option value="">None</option><option v-for="o in options[f.source]" :key="o[f.valueKey]" :value="o[f.valueKey]">{{ o[f.labelKey] }}</option></select>
                 </div>
-                <FormField v-else v-model="form[f.name]" :label="f.type === 'datetime' ? `${f.label} (EAT)` : f.label" :as="f.type === 'textarea' ? 'textarea' : f.type === 'select' ? 'select' : 'input'" :options="f.options" :type="f.type === 'datetime' ? 'datetime-local' : f.type === 'number' ? 'number' : 'text'" :maxlength="f.max" />
+                <FormField v-else v-model="form[f.name]" :label="f.type === 'datetime' ? `${f.label} (EAT)` : f.label" :as="f.type === 'textarea' ? 'textarea' : f.type === 'select' ? 'select' : 'input'" :options="f.options" :type="f.type === 'select' || f.type === 'textarea' ? undefined : f.type === 'datetime' ? 'datetime-local' : f.type === 'number' ? 'number' : 'text'" :maxlength="f.max" />
                 <p v-if="f.help" class="mt-1 text-xs text-ink-soft">{{ f.help }}</p>
                 <p v-if="fieldErrors[f.name]" class="error-text">{{ fieldErrors[f.name] }}</p>
               </div>
@@ -259,7 +267,7 @@ const checklist = computed(() => {
               <select :id="f.name" v-model="form[f.name]" class="input"><option value="">None</option><option v-for="o in options[f.source]" :key="o[f.valueKey]" :value="o[f.valueKey]">{{ o[f.labelKey] }}</option></select>
             </div>
             <ImagePicker v-else-if="f.type === 'image'" v-model="form[f.name]" :label="f.label" />
-            <FormField v-else v-model="form[f.name]" :label="f.type === 'datetime' ? `${f.label} (EAT)` : f.label" :as="f.type === 'textarea' ? 'textarea' : f.type === 'select' ? 'select' : 'input'" :options="f.options" :type="f.type === 'datetime' ? 'datetime-local' : f.type === 'number' ? 'number' : 'text'" :maxlength="f.max" />
+            <FormField v-else v-model="form[f.name]" :label="f.type === 'datetime' ? `${f.label} (EAT)` : f.label" :as="f.type === 'textarea' ? 'textarea' : f.type === 'select' ? 'select' : 'input'" :options="f.options" :type="f.type === 'select' || f.type === 'textarea' ? undefined : f.type === 'datetime' ? 'datetime-local' : f.type === 'number' ? 'number' : 'text'" :maxlength="f.max" />
             <p v-if="['seo_title', 'seo_description'].includes(f.name)" class="mt-1 text-right text-[11px] text-ink-soft">{{ String(form[f.name] || '').length }} / {{ f.max }}</p>
             <p v-else-if="f.help" class="mt-1 text-xs text-ink-soft">{{ f.help }}</p>
             <p v-if="fieldErrors[f.name]" class="error-text">{{ fieldErrors[f.name] }}</p>

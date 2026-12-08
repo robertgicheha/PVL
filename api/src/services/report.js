@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { getSetting, insert, one, query } from '../db.js';
 import { sqlDate } from '../lib/util.js';
 import { alertTeam } from './notify.js';
+import { getGroup } from './runtime.js';
 
 /** One heartbeat every five minutes: is the public website answering, and is the database up? */
 export async function recordUptime() {
@@ -48,9 +49,9 @@ export async function monthlyReport(month) {
   const notes = [];
   if (uptimePct !== null && uptimePct < 99.9) notes.push(`Uptime was ${uptimePct}%, below the 99.9% target. Check the Server page for the cause.`);
   if (uptimePct === null) notes.push('No uptime checks were recorded this month (the API may have been off). Also set up an external monitor such as UptimeRobot.');
-  if (backups.failed) notes.push(`${backups.failed} backup(s) failed. Run a backup from Dashboard > Server and check disk space.`);
+  if (Number(backups.failed)) notes.push(`${backups.failed} backup(s) failed. Run a backup from Dashboard > Server and check disk space.`);
   if (!backups.total) notes.push('No backups were recorded this month. Check the nightly job and the backup folder.');
-  if (notices.failed) notes.push(`${notices.failed} message(s) could not be delivered. Check the email and WhatsApp settings.`);
+  if (Number(notices.failed)) notes.push(`${notices.failed} message(s) could not be delivered. Check the email and WhatsApp settings.`);
   if (!posts.length) notes.push('No blog posts were published. Check the Blog scheduler.');
   if (!total) notes.push('No enquiries were recorded. Test the forms and the WhatsApp alert.');
   if (!ga) notes.push('Google Analytics data is not connected. Add the Google service account to see visitors and sources.');
@@ -82,6 +83,17 @@ export function reportText(r) {
   return lines.join(String.fromCharCode(10));
 }
 
+/** Emails the full PDF report (Analytics, Search Console, Clarity and enquiries) to the team alert addresses. */
+export async function emailReportPdf(month) {
+  const emails = ((await getGroup('email')).alertEmails || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!emails.length) return 0;
+  const { reportPdf } = await import('./reportPdf.js');
+  const { sendMail } = await import('./mailer.js');
+  const content = await reportPdf(month);
+  await sendMail({ to: emails.join(', '), subject: `Pawil Ventures website report: ${month} (PDF)`, text: `The website report for ${month} is attached as a PDF.\n\nIt combines Google Analytics, Google Search Console, Microsoft Clarity and the website's enquiries.`, attachments: [{ filename: `pawil-website-report-${month}.pdf`, content, contentType: 'application/pdf' }] });
+  return emails.length;
+}
+
 /** On the first days of the month, email last month's summary to the team once. */
 export async function sendMonthlyReport() {
   const month = previousMonth();
@@ -89,6 +101,7 @@ export async function sendMonthlyReport() {
   const day = new Date(Date.now() + 3 * 3600000).getUTCDate();
   if (day > 7) return;
   await alertTeam(`Monthly website report: ${month}`, reportText(await monthlyReport(month)));
+  await emailReportPdf(month).catch(() => {}); // the text alert above has already gone out
   const { setSetting } = await import('../db.js');
   await setSetting('job:monthly-report', month);
 }

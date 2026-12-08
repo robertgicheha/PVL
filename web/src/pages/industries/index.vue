@@ -1,87 +1,93 @@
 <template>
-  <div>
-    <!-- ═══════════════ PAGE HERO ═══════════════ -->
-    <section class="relative overflow-hidden border-b border-border bg-background">
-      <img v-if="page.hero_image" :src="page.hero_image" :srcset="imageSet(page.hero_image)" sizes="100vw" :alt="page.hero_image_alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 h-full w-full object-cover lg:w-2/3" />
-      <div class="hero-fade-x absolute inset-0"></div>
-      <div class="hero-fade-y absolute inset-0"></div>
-      <div class="relative container mx-auto px-6 max-w-6xl py-12 md:py-20">
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-muted-foreground">
-          <ol class="flex flex-wrap gap-2">
-            <li><router-link to="/" class="hover:underline underline-offset-2">Home</router-link> /</li>
-            <li v-for="([name, to], i) in crumbs" :key="to">
-              <router-link v-if="i < crumbs.length - 1" :to="to" class="hover:underline underline-offset-2">{{ name }} /</router-link>
-              <span v-else aria-current="page" class="font-semibold text-foreground">{{ name }}</span>
-            </li>
-          </ol>
-        </nav>
-        <span class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-4">{{ page.eyebrow || page.title }}</span>
-        <h1 class="text-3xl md:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-foreground mb-5 max-w-3xl">{{ page.title }}</h1>
-        <p class="text-foreground text-sm md:text-base leading-relaxed max-w-lg">{{ page.excerpt }}</p>
-        <router-link v-if="page.cta_label && page.cta_url" :to="page.cta_url" class="inline-flex items-center justify-center gap-2 px-7 py-3 bg-primary text-white text-sm font-semibold rounded-md hover:bg-primary-hover transition-all disabled:opacity-50 mt-8">{{ page.cta_label }} <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></router-link>
-      </div>
-    </section>
-    <!-- ═══════════════ INDUSTRY CARDS ═══════════════ -->
-    <section class="py-16 md:py-24 bg-background">
-      <div class="container mx-auto px-6 max-w-6xl">
-        <h2 class="sr-only">Industries</h2>
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <router-link v-for="i in items" :key="i.slug" :to="`/industries/${i.slug}`" class="group block rounded-2xl bg-card border border-border shadow-sm overflow-hidden hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-            <div class="aspect-[4/3] bg-muted overflow-hidden">
-              <img v-if="i.image" :src="i.image" :srcset="imageSet(i.image)" sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw" :alt="i.image_alt || ''" width="640" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div class="p-5">
-                <h3 class="text-base font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">{{ i.title }}</h3>
-                <p class="text-muted-foreground text-sm leading-relaxed line-clamp-3">{{ i.excerpt }}</p>
-            </div>
-          </router-link>
+  <div class="st-page">
+    <!-- ═══════════════ HERO ═══════════════ -->
+    <AboutHero :title="page.title" :excerpt="page.excerpt" :image="heroImage" :image-alt="page.hero_image_alt || ''" :crumbs="crumbs" :button="{ label: page.cta_label || 'See the industries', to: page.cta_url || '#more' }" />
+
+    <!-- ═══════════════ THREE INDUSTRY CARDS (overlapping the hero) ═══════════════ -->
+    <AboutCards :cards="cards" />
+
+    <!-- ═══════════════ EVERY INDUSTRY ═══════════════ -->
+    <section id="more" class="st-light scroll-mt-20">
+      <div class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 class="st-title">Every sector we build for</h2>
+            <p class="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Each sector has its own rules, budgets and ways of using a building. Choose yours to see the services, projects and questions that matter to it.</p>
+          </div>
+          <router-link to="/services" class="st-btn">Our services</router-link>
         </div>
+        <ul class="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <li v-for="(i, n) in items" :key="i.slug">
+            <router-link :to="`/industries/${i.slug}`" class="group flex h-full flex-col border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+              <div class="aspect-[16/10] overflow-hidden bg-muted"><img :src="i.image || photo(n + 3).image" :srcset="imageSet(i.image || photo(n + 3).image)" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" :alt="i.image_alt || ''" width="640" height="400" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
+              <div class="flex grow flex-col p-5">
+                <div class="flex items-start justify-between gap-4">
+                  <h3 class="text-base font-semibold leading-snug text-foreground group-hover:text-primary">{{ i.title }}</h3>
+                  <Icon :name="i.icon || 'building'" class="size-7 shrink-0 text-primary" />
+                </div>
+                <p class="mt-2 grow text-sm leading-relaxed text-muted-foreground line-clamp-3">{{ i.excerpt }}</p>
+                <span class="mt-4 inline-flex items-center gap-2 text-xs font-bold text-primary">Read more <Icon name="arrow" class="size-4" /></span>
+              </div>
+            </router-link>
+          </li>
+        </ul>
       </div>
     </section>
-    <!-- ═══════════════ PAGE TEXT (from Dashboard > Pages) ═══════════════ -->
-    <BuiltPage v-if="page.builder_html" :html="page.builder_html" />
-    <section v-else-if="page.body" class="py-16 md:py-24 bg-background">
-      <div class="container mx-auto px-6 max-w-6xl">
-        <div v-if="text.intro" class="prose-pv max-w-none text-lg" v-html="text.intro"></div>
-        <div v-if="text.parts.length" class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <article v-for="(part, i) in text.parts" :key="i" class="rounded-2xl bg-card border border-border shadow-sm p-6">
-            <div class="prose-pv [&>h2]:mt-0 [&>h2]:border-b [&>h2]:border-line [&>h2]:pb-3 [&>h2]:text-xl" v-html="part"></div>
-          </article>
+
+    <!-- ═══════════════ FEATURED PROJECTS ═══════════════ -->
+    <section v-if="featured.length" class="st-navy">
+      <div class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+        <div class="flex flex-wrap items-center gap-x-10 gap-y-3">
+          <h2 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Work across these sectors</h2>
+          <p class="max-w-lg grow basis-72 text-xs leading-relaxed text-blue-100">Homes, shops, offices and industrial buildings from our portfolio. Proposed designs are labelled.</p>
+          <router-link to="/projects" class="inline-flex items-center gap-2 text-xs font-bold text-white hover:underline">View all projects <Icon name="arrow" class="size-4" /></router-link>
         </div>
+        <ul class="mt-9 grid gap-6 md:grid-cols-3">
+          <li v-for="p in featured" :key="p.slug">
+            <router-link :to="`/${p.slug}`" class="st-card group flex h-full flex-col">
+              <div class="aspect-[16/10] overflow-hidden"><img :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 768px) 360px, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
+              <div class="flex grow items-end justify-between gap-4 p-5">
+                <span>
+                  <span class="block text-base font-semibold leading-snug text-white line-clamp-2">{{ p.title }}</span>
+                  <span class="mt-2 block text-xs text-blue-100">{{ p.category }}<template v-if="p.county"> · {{ p.county }}</template><template v-if="p.project_status === 'proposed'"> · Proposed design</template></span>
+                </span>
+                <span class="grid size-9 shrink-0 place-items-center rounded-full border border-white/70 text-white"><Icon name="arrow" class="size-4" /></span>
+              </div>
+            </router-link>
+          </li>
+        </ul>
       </div>
     </section>
-    <!-- ═══════════════ FINAL CTA ═══════════════ -->
-    <section class="border-t border-border bg-muted/50">
-      <div class="text-center px-6 py-12">
-        <h2 class="text-2xl font-bold text-foreground leading-tight tracking-tight mb-2">Ready to talk about your project?</h2>
-        <p class="text-sm text-muted-foreground leading-relaxed mb-6 max-w-xl mx-auto">Tell us what you want to build, repair or protect.</p>
-        <div class="flex flex-wrap items-center justify-center gap-4">
-          <router-link to="/get-a-quote" class="inline-flex items-center justify-center gap-2 px-7 py-3 bg-primary text-white text-sm font-semibold rounded-md hover:bg-primary-hover transition-all disabled:opacity-50">Get a Quote <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></router-link>
-          <a :href="whatsappLink(site.whatsapp, 'Hello Pawil Ventures, I would like to discuss a project.')" target="_blank" rel="noopener" class="inline-flex items-center px-7 py-3 border border-primary text-primary text-sm font-semibold rounded-md hover:bg-primary hover:text-white transition-all">WhatsApp us</a>
-        </div>
-      </div>
-    </section>
+
+    <!-- ═══════════════ FIGURES ═══════════════ -->
+    <AboutFigures />
+
+    <!-- ═══════════════ PAGE TEXT (Dashboard > Pages > Industries) ═══════════════ -->
+    <AboutText :page="page" heading="How we work with each sector" :image="photo(6).image" :image-alt="photo(6).alt" tone="white" />
+
+    <!-- ═══════════════ CALL TO ACTION ═══════════════ -->
+    <AboutCta title="Not sure which sector your project fits?" text="Tell us what you want to build and we will point you to the right team." />
   </div>
 </template>
 
 <script setup lang="ts">
-// INDUSTRIES PAGE. Edit the sections in the template above.
+// INDUSTRIES PAGE. About-page layout. Words: Dashboard > Pages > Industries. Industries: Dashboard > Industries we serve.
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, useSite, whatsappLink, imageSet } from '../../composables/useSite.js';
+import { useContent, imageSet } from '../../composables/useSite.js';
 import { usePageSeo } from '../../composables/useSeo.js';
+import { usePagePhotos } from '../../composables/usePagePhotos.js';
 
-const { data: site } = await useSite();
-const banner = computed(() => null);
 const route = useRoute();
 const page = await useContent('/api/public/pages/industries');
+const items = await useContent('/api/public/industries');
+const { photo, pictured } = await usePagePhotos();
 const crumbs = [[page.value.title, route.path]];
 usePageSeo({ title: page.value.seo_title || page.value.title, description: page.value.seo_description || page.value.excerpt, image: page.value.og_image || page.value.hero_image, canonical: page.value.canonical_url, noindex: Boolean(page.value.noindex), crumbs });
 
-// The page text is split at each <h2>: the opening paragraphs, then one card per heading.
-const text = computed(() => {
-  const [intro = '', ...parts] = String(page.value.body || '').split(/(?=<h2)/i);
-  return /^\s*<h2/i.test(intro) ? { intro: '', parts: [intro, ...parts] } : { intro, parts };
-});
-const items = await useContent('/api/public/industries');
+const heroImage = computed(() => page.value.hero_image || photo(1).image);
+const cards = computed(() => (items.value as any[]).slice(0, 3).map((i, n) => ({
+  title: i.title, text: i.excerpt, image: i.image || photo(n).image, icon: i.icon || 'building', to: `/industries/${i.slug}`,
+})));
+const featured = computed(() => pictured.value.slice(3, 6));
 </script>

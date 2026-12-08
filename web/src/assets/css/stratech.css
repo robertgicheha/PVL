@@ -1,27 +1,57 @@
 /* The navy layout of the About and Why-choose-us pages (and the header on those two pages). */
-.st-page, .header-navy { --st-deep: #0a1c47; --st-navy: #102a63; --st-card: #15316f; --st-button: #1f5fc4; }
+/* Colours come from the brand settings (composables/useBrand.js); these are the defaults. */
+/* Light mode: the bands are deep shades of the theme blue. Dark mode: the brand grey. */
+:root { --st-deep: #024864; --st-navy: #035778; --st-card: #035d81; --st-button: #047cac; }
+html.dark body {
+  --st-deep: var(--st-grey-deep, #3d3e3e); --st-navy: var(--st-grey-navy, #4e4f50); --st-card: var(--st-grey-card, #5a5b5c);
+  --color-navy-950: var(--navy-grey-950, #373738); --color-navy-900: var(--navy-grey-900, #4e4f50);
+  --color-navy-800: var(--navy-grey-800, #5c5d5e); --color-navy-700: var(--navy-grey-700, #6a6b6c);
+  --brand-ink-dark: var(--brand-ink-dark-grey, #9bdcf6);
+}
 .st-hero { background: var(--st-deep); }
-.st-shade { background: linear-gradient(90deg, var(--st-deep) 12%, rgb(16 42 99 / 0.86) 42%, rgb(23 74 158 / 0.35) 100%), linear-gradient(0deg, var(--st-deep) 0%, transparent 45%); }
+/* The hero photo overlay: a light grey veil, a little stronger behind the text (left), so the photo stays visible. */
+/* Only when the hero has a photo; without one the hero is the plain band colour. */
+section:has(> img) > .st-shade { background: linear-gradient(90deg, rgb(38 39 40 / 0.62) 0%, rgb(38 39 40 / 0.45) 45%, rgb(38 39 40 / 0.18) 100%), linear-gradient(0deg, rgb(38 39 40 / 0.35) 0%, transparent 40%); }
+@media (max-width: 40rem) { section:has(> img) > .st-shade { background: rgb(38 39 40 / 0.52); } } /* on a phone the text covers the whole photo */
+/* A soft shadow under the hero text keeps it readable over bright parts of a photo. */
+section:has(> img):has(> .st-shade) :is(h1, h2, p, li, span, nav) { text-shadow: 0 1px 3px rgb(0 0 0 / 0.45); }
+section:has(> .st-shade) :is(.st-btn, .st-btn-light, .btn-brand, button, a.bg-white) { text-shadow: none; }
 .st-navy { background: linear-gradient(180deg, var(--st-deep), var(--st-navy)); }
-.st-card { overflow: hidden; background: var(--st-card); border: 1px solid rgb(148 184 255 / 0.22); box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6); }
-.st-light { background: #eef1f6; }
-html.dark .site-shell .st-light { background: #0d2444; }
+.st-card { overflow: hidden; background: var(--st-card); border: 1px solid rgb(255 255 255 / 0.14); box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6); }
+.st-light { background: var(--brand-light, #f0f4f4); }
+html.dark .site-shell .st-light { background: #262727; }
+
+/* Brand-blue text (eyebrows, step numbers, ticks). The brand blue itself is too light to read as text, so it is
+   shown in the readable shade on light backgrounds and in a light tint on the grey bands. The nearest band wins. */
+:root, .st-light, .bg-card, .bg-white, .bg-muted { --brand-ink: var(--color-primary, #03729e); }
+.st-hero, .st-navy, .st-card, .st-shade, .site-footer, .band-navy, .band-steel, .header-navy, html.dark .site-shell { --brand-ink: var(--brand-ink-dark, #9bdcf6); }
 @layer components {
+  .text-brand { color: var(--brand-ink); }
   .st-title { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.01em; color: var(--color-foreground); }
-  .st-btn { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; border-radius: 0.2rem; padding: 0.65rem 2rem; font-size: 0.85rem; font-weight: 600; color: #fff; background: var(--st-button); }
-  .st-btn:hover { background: #184ea6; }
-  .st-btn-light { display: inline-flex; min-height: 2.5rem; align-items: center; align-self: flex-start; justify-content: center; border-radius: 0.2rem; padding: 0.5rem 1.25rem; font-size: 0.75rem; font-weight: 600; color: #0a1c47; background: #e9edf5; }
+  .st-btn { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; border-radius: var(--btn-radius, 0.2rem); padding: 0.65rem 2rem; font-size: 0.85rem; font-weight: 600; color: var(--btn-fg, #fff); background: var(--st-button); }
+  .st-btn:hover { background: var(--btn-hover); }
+  .st-btn-light { display: inline-flex; min-height: 2.5rem; align-items: center; align-self: flex-start; justify-content: center; border-radius: 0.2rem; padding: 0.5rem 1.25rem; font-size: 0.75rem; font-weight: 600; color: var(--st-deep); background: var(--brand-light, #f0f4f4); border-radius: var(--btn-radius, 0.2rem); }
   .st-btn-light:hover { background: #fff; }
 }
+
+/* The footer, on every page: the brand grey, white headings, light text, the logo on a white plate. */
+.site-shell footer.site-footer, footer.site-footer { background: var(--st-navy); color: rgb(226 232 240); border-color: transparent; }
+footer.site-footer h2, footer.site-footer .text-ink, footer.site-footer .font-bold { color: #fff; }
+footer.site-footer a:hover, footer.site-footer button:hover { color: var(--brand-blue, #05a7e8); }
+footer.site-footer .text-brand-700 { color: var(--brand-blue, #05a7e8); }
+footer.site-footer .border-line, footer.site-footer .border-t { border-color: rgb(255 255 255 / 0.12); }
+footer.site-footer .bg-brand-50 { background: var(--st-deep); }
+footer.site-footer .logo-tile { background: #fff; }
+footer.site-footer input { color: var(--color-ink); }
 
 /* Header over those pages: navy bar, white menu. The dropdowns and the phone menu stay as elsewhere. */
 .site-shell header.header-navy { background: var(--st-deep); border-color: transparent; }
 .site-shell header.header-navy > div > nav { color: #fff; }
 .site-shell header.header-navy > div > nav ul { color: var(--color-ink); }
-.site-shell header.header-navy > div > nav > a:hover, .site-shell header.header-navy > div > nav > div > button:hover { color: #a9d0ff; }
+.site-shell header.header-navy > div > nav > a:hover, .site-shell header.header-navy > div > nav > div > button:hover { color: var(--color-brand-300); }
 .site-shell header.header-navy > div > nav > a.text-brand-700 { color: #fff; box-shadow: inset 0 -2px 0 #fff; }
 .site-shell header.header-navy > div > div > button { color: #fff; border-color: rgb(255 255 255 / 0.35); }
 .site-shell header.header-navy > div > div > button:hover { background: rgb(255 255 255 / 0.12); }
-.site-shell header.header-navy .btn-brand { background: var(--st-button); border-radius: 0.2rem; }
+.site-shell header.header-navy .btn-brand { background: var(--st-button); }
 .site-shell header.header-navy > div > a { display: flex; height: 3rem; align-items: center; background: #fff; border-radius: 0.35rem; padding: 0 0.4rem; }
 .site-shell header.header-navy > div > a img { height: 2.6rem; width: auto; }

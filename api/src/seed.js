@@ -161,4 +161,5 @@ const counts = await one(`SELECT (SELECT COUNT(*) FROM posts) AS posts, (SELECT 
   (SELECT COUNT(*) FROM services) AS services, (SELECT COUNT(*) FROM locations) AS locations,
   (SELECT COUNT(*) FROM redirects) AS redirects`);
 console.log('Seeded:', counts);
+await (await import('./updates.js')).applyUpdates();
 await pool.end();

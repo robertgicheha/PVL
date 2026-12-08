@@ -9,7 +9,7 @@ defineProps({ project: { type: Object, required: true }, heading: { type: String
     </div>
     <div class="p-4">
       <component :is="heading" class="text-sm leading-snug">
-        <RouterLink :to="`/projects/${project.slug}`" class="after:absolute after:inset-0">{{ project.title }}</RouterLink>
+        <RouterLink :to="`/${project.slug}`" class="after:absolute after:inset-0">{{ project.title }}</RouterLink>
       </component>
       <p class="mt-1.5 text-xs text-ink-soft">{{ project.category }}</p>
       <p class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">

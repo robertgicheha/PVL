@@ -2,14 +2,16 @@ import { Router } from 'express';
 import { getSetting, one, query } from '../db.js';
 import { HttpError, clip } from '../lib/util.js';
 import { countyList, findCounty } from '../lib/geo.js';
-import { getBanners, getBranding, getHomeSections, getMaintenance, getNavigation } from '../lib/cmsConfig.js';
+import { getBanners, getBranding, getHomeSections, getMaintenance, getNavigation, getTheme } from '../lib/cmsConfig.js';
+import { indexNowKey } from '../services/indexnow.js';
+import { recordView } from '../services/metrics.js';
 
 const router = Router();
 
 const LIVE = "status = 'published' AND (publish_at IS NULL OR publish_at <= UTC_TIMESTAMP())";
 const POST_CARD = 'slug, title, excerpt, image, image_alt, category, publish_at, updated_at';
 // Never select client_name / client_phone here: they are private.
-const PROJECT_CARD = 'slug, title, excerpt, image, image_alt, category, county, project_status, featured';
+const PROJECT_CARD = 'slug, title, excerpt, image, image_alt, category, county, location, client_public, year, project_status, featured';
 const PROJECT_SPEC = `${PROJECT_CARD}, client_type, duration`;
 
 const found = (row) => {
@@ -19,7 +21,7 @@ const found = (row) => {
 
 export const PUBLIC_SITE_KEYS = ['phone', 'whatsapp', 'email', 'address', 'hours', 'mapQuery', 'socials',
   'gtmId', 'clarityId', 'tawkId', 'crispId', 'turnstileSiteKey', 'googleReviewUrl', 'googleBusinessUrl', 'whatsappChannelUrl',
-  'chatProvider', 'chatWelcome', 'chatOffline'];
+  'chatProvider', 'chatWelcome', 'chatOffline', 'mapEmbedUrl'];
 
 const groupBlocks = (rows) => rows.reduce((all, r) => ((all[r.group_key] ||= []).push(r), all), {});
 
@@ -69,11 +71,12 @@ router.get('/site', async (req, res) => {
       (SELECT COUNT(DISTINCT county) FROM projects WHERE ${LIVE} AND county IS NOT NULL) AS counties`),
     getSetting('companyProfile'),
   ]);
-  const [navigation, branding, maintenance, banners, rated] = await Promise.all([getNavigation(), getBranding(), getMaintenance(), getBanners(),
+  counts.downloads = (await one(`SELECT COUNT(*) AS total FROM downloads WHERE ${LIVE}`).catch(() => ({ total: 0 }))).total;
+  const [navigation, branding, maintenance, banners, theme, rated] = await Promise.all([getNavigation(), getBranding(), getMaintenance(), getBanners(), getTheme(),
     query("SELECT name, quote, rating FROM testimonials WHERE status = 'published' AND rating BETWEEN 1 AND 5 ORDER BY sort_order, id")]);
   const ratings = rated.length ? { count: rated.length, average: Math.round((rated.reduce((n, r) => n + r.rating, 0) / rated.length) * 10) / 10, reviews: rated.slice(0, 5).map((r) => ({ name: r.name, text: r.quote.slice(0, 400), rating: r.rating })) } : null;
   const designs = (await query('SELECT path FROM page_designs WHERE html IS NOT NULL').catch(() => [])).map((r) => r.path);
-  res.json({ ...site, designs, navigation, branding, maintenance, banners, ratings, services, locations, industries, counts, hasProfile: Boolean(profile) });
+  res.json({ ...site, designs, navigation, branding, maintenance, banners, theme, ratings, services, locations, industries, counts, hasProfile: Boolean(profile) });
 });
 
 router.get('/home', async (req, res) => {
@@ -124,19 +127,20 @@ router.get('/projects', async (req, res) => {
     if (req.query[key]) { where.push(`${key} = ?`); params.push(clip(req.query[key], 100)); }
   }
   const [items, categories, counties] = await Promise.all([
-    query(`SELECT ${PROJECT_CARD} FROM projects WHERE ${where.join(' AND ')} ORDER BY featured DESC, publish_at DESC`, params),
-    query(`SELECT DISTINCT category FROM projects WHERE ${LIVE} AND category <> '' ORDER BY category`),
-    query(`SELECT DISTINCT county FROM projects WHERE ${LIVE} AND county IS NOT NULL ORDER BY county`),
+    query(`SELECT ${PROJECT_SPEC} FROM projects WHERE ${where.join(' AND ')} ORDER BY featured DESC, publish_at DESC`, params),
+    query(`SELECT category, COUNT(*) AS total FROM projects WHERE ${LIVE} AND category <> '' GROUP BY category ORDER BY category`),
+    query(`SELECT county, COUNT(*) AS total FROM projects WHERE ${LIVE} AND county IS NOT NULL AND county <> '' GROUP BY county ORDER BY total DESC, county`),
   ]);
-  res.json({ items, categories: categories.map((r) => r.category), counties: counties.map((r) => r.county) });
+  res.json({ items, categories: categories.map((r) => r.category), counties: counties.map((r) => r.county), countyTotals: counties, categoryTotals: categories });
 });
 
 router.get('/projects/:slug', async (req, res) => {
-  const project = found(await one(`SELECT ${PROJECT_CARD}, body, gallery, client_type, value_band, duration, scope,
-    outcome, seo_title, seo_description, publish_at, updated_at FROM projects WHERE slug = ? AND ${LIVE}`, [req.params.slug]));
+  const project = found(await one(`SELECT ${PROJECT_CARD}, body, extra_info, gallery, documents, plan, client_type, value_band, duration, scope,
+    outcome, size_area, video, video_title, video_text, layout_image, layout_image_alt,
+    seo_title, seo_description, focus_keyword, og_image, noindex, publish_at, updated_at FROM projects WHERE slug = ? AND ${LIVE}`, [req.params.slug]));
   const related = await query(
-    `SELECT ${PROJECT_CARD} FROM projects WHERE slug <> ? AND ${LIVE} ORDER BY (category = ?) DESC, publish_at DESC LIMIT 3`,
-    [project.slug, project.category]);
+    `SELECT ${PROJECT_CARD} FROM projects WHERE slug <> ? AND ${LIVE} ORDER BY (county = ?) DESC, (category = ?) DESC, publish_at DESC LIMIT 10`,
+    [project.slug, project.county, project.category]);
   res.json({ ...project, related });
 });
 
@@ -147,6 +151,7 @@ router.get('/posts', async (req, res) => {
   const params = [];
   if (req.query.category) { where.push('category = ?'); params.push(clip(req.query.category, 100)); }
   if (req.query.tag) { where.push("FIND_IN_SET(?, REPLACE(tags, ', ', ','))"); params.push(clip(req.query.tag, 60)); }
+  if (req.query.q) { const like = `%${clip(req.query.q, 80)}%`; where.push('(title LIKE ? OR excerpt LIKE ? OR tags LIKE ?)'); params.push(like, like, like); }
   const [items, count, categories] = await Promise.all([
     query(`SELECT ${POST_CARD} FROM posts WHERE ${where.join(' AND ')} ORDER BY publish_at DESC LIMIT ? OFFSET ?`,
       [...params, perPage, (page - 1) * perPage]),
@@ -158,13 +163,72 @@ router.get('/posts', async (req, res) => {
 
 router.get('/posts/:slug', async (req, res) => {
   const post = found(await one(`SELECT * FROM posts WHERE slug = ? AND ${LIVE}`, [req.params.slug]));
-  const [author, related, service] = await Promise.all([
+  const [author, related, service, previous, next, comments] = await Promise.all([
     post.author_id ? one("SELECT slug, name, role, bio, photo FROM team WHERE id = ? AND status = 'published'", [post.author_id]) : null,
     query(`SELECT ${POST_CARD} FROM posts WHERE id <> ? AND ${LIVE} ORDER BY (category = ?) DESC, publish_at DESC LIMIT 3`,
       [post.id, post.category]),
     one("SELECT slug, title, excerpt FROM services WHERE slug = ? AND status = 'published'", [post.service_slug]),
+    // Previous = the next older article, next = the next newer one.
+    one(`SELECT slug, title FROM posts WHERE ${LIVE} AND id <> ? AND (publish_at < ? OR (publish_at = ? AND id < ?)) ORDER BY publish_at DESC, id DESC LIMIT 1`, [post.id, post.publish_at, post.publish_at, post.id]),
+    one(`SELECT slug, title FROM posts WHERE ${LIVE} AND id <> ? AND (publish_at > ? OR (publish_at = ? AND id > ?)) ORDER BY publish_at ASC, id ASC LIMIT 1`, [post.id, post.publish_at, post.publish_at, post.id]),
+    query("SELECT id, name, body, created_at FROM comments WHERE post_id = ? AND status = 'published' ORDER BY id", [post.id]),
   ]);
-  res.json({ ...post, author, related, service });
+  res.json({ ...post, author, related, service, previous, next, comments });
+});
+
+// Everything around the articles: categories with counts, the most read, the newest, testimonials and project photos.
+// Used by the blog home page (/blog) and the sidebar of every article.
+async function blogExtras() {
+  const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+  const [categories, views, newest, testimonials, photos, total] = await Promise.all([
+    query(`SELECT category AS name, COUNT(*) AS posts FROM posts WHERE ${LIVE} AND category IS NOT NULL AND category <> '' GROUP BY category ORDER BY posts DESC, category`),
+    query("SELECT path, COUNT(*) AS views FROM page_views WHERE path LIKE '/blog/%' AND at >= ? GROUP BY path ORDER BY views DESC LIMIT 12", [since]),
+    query(`SELECT ${POST_CARD} FROM posts WHERE ${LIVE} ORDER BY publish_at DESC LIMIT 12`),
+    query("SELECT name, quote, source, rating FROM testimonials WHERE status = 'published' ORDER BY sort_order, id LIMIT 6"),
+    query(`SELECT slug, title, image, image_alt FROM projects WHERE ${LIVE} AND image IS NOT NULL AND image <> '' ORDER BY publish_at DESC LIMIT 6`),
+    one(`SELECT COUNT(*) AS n FROM posts WHERE ${LIVE}`),
+  ]);
+  // Most read in the last 90 days, topped up with the newest when there are few visits yet.
+  const slugs = views.map((v) => v.path.slice('/blog/'.length)).filter(Boolean);
+  const read = slugs.length ? await query(`SELECT ${POST_CARD} FROM posts WHERE ${LIVE} AND slug IN (${slugs.map(() => '?').join(',')})`, slugs) : [];
+  const ranked = slugs.map((s) => read.find((p) => p.slug === s)).filter(Boolean);
+  const popular = [...ranked, ...newest.filter((p) => !ranked.some((r) => r.slug === p.slug))].slice(0, 10);
+  return { categories: categories.map((c) => ({ name: c.name, posts: Number(c.posts) })), popular, newest, testimonials, photos, total: Number(total.n) };
+}
+router.get('/blog-extras', async (req, res) => res.json(await blogExtras()));
+
+// The article to read after this one (continuous reading on phones): the next older one, then the newest.
+router.get('/posts/:slug/next', async (req, res) => {
+  const current = found(await one(`SELECT id, publish_at FROM posts WHERE slug = ? AND ${LIVE}`, [req.params.slug]));
+  const seen = String(req.query.seen || '').split(',').map((s) => clip(s, 190)).filter(Boolean).slice(0, 30);
+  const skip = seen.length ? ` AND slug NOT IN (${seen.map(() => '?').join(',')})` : '';
+  const next = await one(`SELECT slug FROM posts WHERE ${LIVE} AND id <> ? AND publish_at <= ?${skip} ORDER BY publish_at DESC, id DESC LIMIT 1`, [current.id, current.publish_at, ...seen])
+    || await one(`SELECT slug FROM posts WHERE ${LIVE} AND id <> ?${skip} ORDER BY publish_at DESC, id DESC LIMIT 1`, [current.id, ...seen]);
+  res.json({ slug: next?.slug || null });
+});
+
+/* ---------- Downloads ---------- */
+
+const DOWNLOAD_CARD = 'slug, title, excerpt, file, cover, cover_alt, category, download_count, publish_at, updated_at';
+router.get('/downloads', async (req, res) => {
+  res.json(await query(`SELECT ${DOWNLOAD_CARD} FROM downloads WHERE ${LIVE} ORDER BY sort_order, publish_at DESC`));
+});
+router.get('/downloads/:slug', async (req, res) => {
+  const item = found(await one(`SELECT ${DOWNLOAD_CARD}, body, seo_title, seo_description FROM downloads WHERE slug = ? AND ${LIVE}`, [req.params.slug]));
+  const others = await query(`SELECT ${DOWNLOAD_CARD} FROM downloads WHERE ${LIVE} AND slug <> ? ORDER BY sort_order LIMIT 3`, [item.slug]);
+  res.json({ ...item, others });
+});
+router.post('/downloads/:slug/count', async (req, res) => {
+  await query(`UPDATE downloads SET download_count = download_count + 1 WHERE slug = ? AND ${LIVE}`, [clip(req.params.slug, 190)]);
+  res.json({ ok: true });
+});
+
+router.get('/indexnow-key', async (req, res) => res.json({ key: await indexNowKey() }));
+
+// One page view, sent by the browser. Nothing that identifies a person is stored.
+router.post('/view', async (req, res) => {
+  await recordView(req).catch(() => {});
+  res.status(204).end();
 });
 
 router.get('/design', async (req, res) => {
@@ -195,9 +259,10 @@ router.get('/sitemap', async (req, res) => {
     query("SELECT CONCAT('/services/', slug) AS path, updated_at, image FROM services WHERE status = 'published'"),
     query("SELECT CONCAT('/locations/', slug) AS path, updated_at, image FROM locations WHERE status = 'published'"),
     query("SELECT CONCAT('/industries/', slug) AS path, updated_at, image FROM industries WHERE status = 'published'"),
-    query(`SELECT CONCAT('/projects/', slug) AS path, updated_at, image FROM projects WHERE ${LIVE}`),
+    query(`SELECT CONCAT('/', slug) AS path, updated_at, image, title FROM projects WHERE ${LIVE} AND noindex = 0`),
+    query(`SELECT CONCAT('/downloads/', slug) AS path, updated_at, cover AS image, title FROM downloads WHERE ${LIVE}`).catch(() => []),
     query(`SELECT CONCAT('/blog/', slug) AS path, updated_at, image, title FROM posts WHERE ${LIVE} ORDER BY publish_at DESC`),
-    query("SELECT CONCAT('/p/', slug) AS path, updated_at, NULL AS image FROM pages WHERE status = 'published' AND slug NOT IN ('privacy-policy','terms-and-conditions','about','home','why-choose-us','industries','testimonials')"),
+    query("SELECT CONCAT('/p/', slug) AS path, updated_at, NULL AS image FROM pages WHERE status = 'published' AND slug NOT IN ('privacy-policy','terms-and-conditions','about','home','why-choose-us','industries','testimonials','faq','cost-estimator','book-a-visit','contact','downloads')"),
   ]);
   res.json(lists.flat());
 });

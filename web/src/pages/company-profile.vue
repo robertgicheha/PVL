@@ -1,27 +1,26 @@
 <template>
   <div>
     <!-- ═══════════════ PAGE HERO ═══════════════ -->
-    <section class="relative overflow-hidden border-b border-border bg-background">
-      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 h-full w-full object-cover lg:w-2/3" />
-      <div class="hero-fade-x absolute inset-0"></div>
-      <div class="hero-fade-y absolute inset-0"></div>
-      <div class="relative container mx-auto px-6 max-w-6xl py-12 md:py-20">
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-muted-foreground">
+    <section class="st-hero relative isolate overflow-hidden">
+      <img v-if="banner?.image" :src="banner?.image" :srcset="imageSet(banner?.image)" sizes="100vw" :alt="banner?.alt || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover" />
+      <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
+      <div class="mx-auto w-full max-w-6xl px-6 flex min-h-[22rem] flex-col justify-center py-14 lg:min-h-[26rem]">
+        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-blue-100">
           <ol class="flex flex-wrap gap-2">
             <li><router-link to="/" class="hover:underline underline-offset-2">Home</router-link> /</li>
             <li v-for="([name, to], i) in crumbs" :key="to">
               <router-link v-if="i < crumbs.length - 1" :to="to" class="hover:underline underline-offset-2">{{ name }} /</router-link>
-              <span v-else aria-current="page" class="font-semibold text-foreground">{{ name }}</span>
+              <span v-else aria-current="page" class="font-semibold text-white">{{ name }}</span>
             </li>
           </ol>
         </nav>
-        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-primary mb-4">{{ banner?.eyebrow }}</span>
-        <h1 class="text-3xl md:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-foreground mb-5 max-w-3xl">Company profile</h1>
-        <p class="text-foreground text-sm md:text-base leading-relaxed max-w-lg">Tell us where to reach you and download our profile.</p>
+        <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-[#cfe9fb] mb-4">{{ banner?.eyebrow }}</span>
+        <h1 class="text-3xl md:text-[2.75rem] font-semibold leading-[1.15] tracking-tight text-white mb-5 max-w-3xl">Company profile</h1>
+        <p class="text-blue-50 text-sm md:text-base leading-relaxed max-w-lg">Tell us where to reach you and download our profile.</p>
       </div>
     </section>
     <!-- ═══════════════ DOWNLOAD FORM ═══════════════ -->
-    <section class="py-16 md:py-24 bg-background">
+    <section class="py-16 md:py-24 st-light">
       <div class="container mx-auto px-6 max-w-2xl">
         <div v-if="!site.hasProfile" class="rounded-2xl bg-card border border-border shadow-sm p-8 text-center">
           <p>Our company profile will be available here soon.</p>
@@ -31,7 +30,7 @@
           <a v-if="done.download" :href="done.download" class="btn-brand mt-4">Download PDF</a>
         </FormSuccess>
         <form v-else class="rounded-2xl bg-card border border-border shadow-sm relative space-y-4 p-6 sm:p-8" @submit.prevent="send">
-          <ContactFields v-model="form" :errors="errors" phone-optional />
+          <ContactFields :model-value="form" :errors="errors" phone-optional />
           <HoneypotField v-model="form.website" />
           <TurnstileBox ref="box" v-model="turnstile" />
           <button class="btn-brand w-full" :disabled="busy">Get the profile</button>
