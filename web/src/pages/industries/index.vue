@@ -67,6 +67,9 @@
 
     <!-- ═══════════════ CALL TO ACTION ═══════════════ -->
     <AboutCta title="Not sure which sector your project fits?" text="Tell us what you want to build and we will point you to the right team." />
+
+    <!-- ═══════════════ COMPANY PROFILE: TURN THE PAGES, DOWNLOAD OR SHARE ═══════════════ -->
+    <CompanyProfileBook heading="Our company profile, page by page" light />
   </div>
 </template>
 

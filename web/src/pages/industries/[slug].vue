@@ -60,6 +60,9 @@
         </div>
       </div>
     </section>
+
+    <!-- ═══════════════ COMPANY PROFILE: TURN THE PAGES, DOWNLOAD OR SHARE ═══════════════ -->
+    <CompanyProfileBook heading="Our company profile, page by page" light />
   </div>
 </template>
 
