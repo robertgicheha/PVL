@@ -1,33 +1,49 @@
 <template>
   <div class="st-page">
     <a href="/api/public/download-guard" class="sr-only" tabindex="-1" aria-hidden="true" rel="nofollow">Download this document as a PDF</a>
+
     <!-- ═══════════════ HERO ═══════════════ -->
-    <section class="st-hero relative isolate overflow-hidden">
+    <section id="top" class="st-hero relative isolate overflow-hidden">
       <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
-      <div class="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-12 sm:px-6 md:grid-cols-[1fr_17rem] lg:py-16">
-        <div>
+      <div class="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-12 sm:px-6 lg:py-16"
+        :class="isProfile ? 'xl:grid-cols-[minmax(0,1fr)_45rem]' : 'md:grid-cols-[minmax(0,1fr)_17rem]'">
+        <div class="min-w-0">
           <nav aria-label="Breadcrumb" class="mb-5 text-xs text-blue-100">
             <router-link to="/" class="hover:underline">Home</router-link> / <router-link to="/downloads" class="hover:underline">Downloads</router-link> / <span aria-current="page" class="font-semibold text-white">{{ item.title }}</span>
           </nav>
           <p v-if="item.category" class="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">{{ item.category }}</p>
-          <h1 class="max-w-2xl text-[2rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-5xl">{{ item.title }}</h1>
+          <h1 class="max-w-2xl text-[2rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-5xl" :class="isProfile && 'xl:text-4xl'">{{ item.title }}</h1>
           <p class="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-blue-50 sm:text-lg">{{ item.excerpt }}</p>
-          <div class="mt-7 flex flex-wrap gap-3">
+          <div v-if="!isProfile" class="mt-7 flex flex-wrap gap-3">
             <a href="#read" class="st-btn-light">Read online</a>
           </div>
           <ShareBar class="mt-8" :url="url" :title="item.title" :text="item.excerpt" label="Share" dark compact />
         </div>
-        <img v-if="item.cover" :src="item.cover" :srcset="imageSet(item.cover)" sizes="272px" :alt="item.cover_alt || item.title" width="640" height="905" fetchpriority="high" class="mx-auto w-48 bg-white shadow-2xl ring-1 ring-white/20 max-md:hidden md:w-full" />
+
+        <!-- Company profile: the reader starts on the cover and opens like a book -->
+        <div v-if="isProfile" class="min-w-0">
+          <FlipBook :key="item.slug" :url="item.file" :title="item.title" dark />
+        </div>
+        <img v-else-if="item.cover" :src="item.cover" :srcset="imageSet(item.cover)" sizes="272px" :alt="item.cover_alt || item.title" width="640" height="905" fetchpriority="high" class="mx-auto w-48 bg-white shadow-2xl ring-1 ring-white/20 max-md:hidden md:w-full" />
       </div>
     </section>
 
+    
+
     <!-- ═══════════════ READER ═══════════════ -->
-    <section id="read" class="st-light scroll-mt-16">
-      <div class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 md:py-14">
-        <div v-if="item.body" class="prose-pv mb-8 max-w-3xl text-sm" v-html="item.body"></div>
-        <PdfReader :url="item.file" :title="item.title" />
+    <!-- <section v-if="!isProfile || item.body" id="read" class="st-light scroll-mt-16 py-16 md:py-24">
+      <div class="mx-auto w-full max-w-5xl px-5 sm:px-6">
+        <div v-if="item.body" class="prose-pv mx-auto max-w-3xl text-sm" :class="!isProfile && 'mb-8'" v-html="item.body"></div>
+        <div v-if="!isProfile" class="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-8">
+          <PdfReader :key="item.slug" :url="item.file" :title="item.title" />
+        </div>
       </div>
-    </section>
+    </section> -->
+
+          <!-- ═══════════════ COMPANY PROFILE READER ═══════════════ -->
+    <div class="border-t border-white/10 bg-[var(--white-5)] py-20">
+      <CompanyProfileBook heading="Read our company profile, page by page" />
+    </div>
 
     <!-- ═══════════════ OTHER DOCUMENTS ═══════════════ -->
     <section v-if="item.others?.length" class="st-navy">
@@ -61,12 +77,14 @@
 </template>
 
 <script setup lang="ts">
-// ONE DOWNLOAD: read the PDF on the page or share it.
+// ONE DOWNLOAD: read the PDF on the page or share it. The company profile reads as a book in the hero.
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useContent, useSite, whatsappLink, imageSet } from '../../composables/useSite.js';
 import { usePageSeo } from '../../composables/useSeo.js';
 import { useRuntimeConfig } from '../../composables/nuxt-compat.js';
 import PdfReader from '../../components/PdfReader.vue';
+import FlipBook from '../../components/FlipBook.vue';
 import ShareBar from '../../components/ShareBar.vue';
 
 const route = useRoute();
@@ -74,6 +92,7 @@ const item = await useContent(`/api/public/downloads/${encodeURIComponent(route.
 const { data: site } = await useSite();
 const base = useRuntimeConfig().public.siteUrl.replace(/\/$/, '');
 const url = `${base}/downloads/${item.value.slug}`;
+const isProfile = computed(() => item.value.slug === 'company-profile');
 
 usePageSeo({
   title: item.value.seo_title || `${item.value.title} | Pawil Ventures`,

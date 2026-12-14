@@ -155,7 +155,7 @@ let startX = 0;
 const swipeStart = (e) => { startX = e.clientX; };
 function swipeEnd(e) {
   const dx = e.clientX - startX;
-  if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
+  if (Math.abs(dx) > 40) (dx > 0 ? next : prev)();
 }
 
 async function toggleFull() {

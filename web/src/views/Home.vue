@@ -28,7 +28,7 @@
       </div>
     </section>
 
-    <!-- ═══════════════ WHAT WE DO (SERVICES) ═══════════════ -->
+       <!-- ═══════════════ WHAT WE DO (SERVICES) ═══════════════ -->
     <section v-if="sec.services" class="st-navy py-14 md:py-16">
       <div class="mx-auto w-full max-w-6xl px-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
@@ -40,11 +40,11 @@
           <router-link :to="sec.services.button_url || '/services'" class="inline-flex items-center gap-2 text-xs font-bold text-[#cfe9fb] hover:underline underline-offset-4 shrink-0">{{ sec.services.button_label || 'All services' }} <Icon name="arrow" class="size-4" /></router-link>
         </div>
         <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <router-link v-for="service in site.services.slice(0, sec.services.count || 5)" :key="service.slug" :to="`/services/${service.slug}`" class="st-card rounded-md transition hover:border-white/40 hover:shadow-md flex flex-col p-5">
-            <Icon :name="serviceIcons[service.slug] || 'building'" class="size-11 text-[#cfe9fb]" />
-            <h3 class="mt-5 text-[13px] font-bold leading-snug text-white">{{ service.title }}</h3>
-            <p class="mt-2 grow text-xs leading-relaxed text-white/75 line-clamp-4">{{ service.excerpt }}</p>
-            <span class="inline-flex items-center gap-2 text-xs font-bold text-[#cfe9fb] hover:underline underline-offset-4 mt-4">Learn More <Icon name="arrow" class="size-4" /></span>
+          <router-link v-for="service in site.services.slice(0, sec.services.count || 5)" :key="service.slug" :to="`/services/${service.slug}`" class="st-card rounded-md !bg-white !text-blue-800 transition hover:border-white/40 hover:shadow-md flex flex-col p-5">
+            <Icon :name="serviceIcons[service.slug] || 'building'" class="size-11 !text-blue-700" />
+            <h3 class="mt-5 text-[13px] font-bold leading-snug !text-blue-800">{{ service.title }}</h3>
+            <p class="mt-2 grow text-xs leading-relaxed !text-blue-700/80 line-clamp-4">{{ service.excerpt }}</p>
+            <span class="inline-flex items-center gap-2 text-xs font-bold !text-blue-700 hover:underline underline-offset-4 mt-4">Learn More <Icon name="arrow" class="size-4" /></span>
           </router-link>
         </div>
       </div>
@@ -464,7 +464,6 @@
         </div>
       </section>
     </RenderLater>
-
   </div>
 </template>
 

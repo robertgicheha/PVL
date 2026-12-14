@@ -17,7 +17,7 @@
             <h2 class="mt-1 text-lg font-semibold leading-snug text-white">{{ d.title }}</h2>
             <p class="mt-2 grow text-xs leading-relaxed text-blue-100 line-clamp-3">{{ d.excerpt }}</p>
             <div class="mt-5 flex flex-wrap gap-2">
-              <router-link :to="`/downloads/${d.slug}`" class="st-btn">Read online<span class="sr-only">: {{ d.title }}</span></router-link>
+              <router-link :to="`/downloads/${d.slug}`" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-[var(--btn-radius,0.2rem)] bg-white text-[0.85rem] font-semibold text-gray-600 hover:bg-gray-100">Read online<span class="sr-only">: {{ d.title }}</span></router-link>
             </div>
             <ShareBar class="mt-5 border-t border-white/15 pt-4" :url="`${base}/downloads/${d.slug}`" :title="d.title" :text="d.excerpt" label="Share" dark compact />
           </div>
@@ -32,7 +32,7 @@
     <AboutText :page="page" heading="About these documents" :image="photo(4).image" :image-alt="photo(4).alt" />
 
       <!-- ═══════════════ COMPANY PROFILE READER ═══════════════ -->
-    <div class="border-t border-white/10 bg-[var(--st-navy)]">
+    <div class="border-t border-white/10 bg-[var(--white-5)] py-20">
       <CompanyProfileBook heading="Read our company profile, page by page" />
     </div>
 
