@@ -112,6 +112,82 @@
         </nav>
         <p class="sr-only" role="status">{{ shown.length }} projects</p>
 
+    <!-- Recently Added row -->
+    <section class="bg-blue-500 py-8">
+      <h2 class="text-white text-xl font-semibold mb-4">Recently Added</h2>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 overflow-x-auto scrollbar-width-none sm:gap-4" style="animation: scroll-left 30s linear infinite;">
+        <li v-for="(p, i) in shown.slice(0,6)" :key="p.slug" class="min-w-0">
+          <router-link :to="`/${p.slug}`" class="group flex h-full flex-col overflow-hidden border border-border bg-card transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg">
+            <div class="relative aspect-[16/10] overflow-hidden bg-muted">
+              <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 360px, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            </div>
+            <div class="flex grow flex-col p-5">
+              <p class="text-xs font-semibold text-primary">{{ p.category }}</p>
+              <h4 class="mt-1.5 text-base font-semibold leading-snug text-foreground line-clamp-2 group-hover:text-primary">{{ p.title }}</h4>
+              <p v-if="p.location || p.client_public" class="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground"><Icon name="pin" class="size-3.5" />{{ [p.location, p.client_public].filter(Boolean).join(' · ') }}</p>
+            </div>
+          </router-link>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Most Popular Projects row -->
+    <section class="bg-gray-100 py-8">
+      <h2 class="text-gray-900 text-xl font-semibold mb-4">Most Popular Projects</h2>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="(p, i) in shown.slice(0,6)" :key="p.slug" class="min-w-0">
+          <router-link :to="`/${p.slug}`" class="group flex h-full flex-col overflow-hidden border border-border bg-card transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg">
+            <div class="relative aspect-[16/10] overflow-hidden bg-muted">
+              <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 360px, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            </div>
+            <div class="flex grow flex-col p-5">
+              <p class="text-xs font-semibold text-primary">{{ p.category }}</p>
+              <h4 class="mt-1.5 text-base font-semibold leading-snug text-foreground line-clamp-2 group-hover:text-primary">{{ p.title }}</h4>
+              <p v-if="p.location || p.client_public" class="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground"><Icon name="pin" class="size-3.5" />{{ [p.location, p.client_public].filter(Boolean).join(' · ') }}</p>
+            </div>
+          </router-link>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Featured Projects row -->
+    <section class="bg-white py-8">
+      <h2 class="text-white text-xl font-semibold mb-4">Featured Projects</h2>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="(p, i) in shown.slice(0,6)" :key="p.slug" class="min-w-0">
+          <router-link :to="`/${p.slug}`" class="group flex h-full flex-col overflow-hidden border border-border bg-card transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg">
+            <div class="relative aspect-[16/10] overflow-hidden bg-muted">
+              <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 360px, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            </div>
+            <div class="flex grow flex-col p-5">
+              <p class="text-xs font-semibold text-primary">{{ p.category }}</p>
+              <h4 class="mt-1.5 text-base font-semibold leading-snug text-foreground line-clamp-2 group-hover:text-primary">{{ p.title }}</h4>
+              <p v-if="p.location || p.client_public" class="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground"><Icon name="pin" class="size-3.5" />{{ [p.location, p.client_public].filter(Boolean).join(' · ') }}</p>
+            </div>
+          </router-link>
+        </li>
+      </ul>
+    </section>
+
+    <!-- All Projects row -->
+    <section class="bg-gray-200 py-8">
+      <h2 class="text-gray-900 text-xl font-semibold mb-4">All Projects</h2>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="(p, i) in shown.slice(0,6)" :key="p.slug" class="min-w-0">
+          <router-link :to="`/${p.slug}`" class="group flex h-full flex-col overflow-hidden border border-border bg-card transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg">
+            <div class="relative aspect-[16/10] overflow-hidden bg-muted">
+              <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 360px, 100vw" :alt="p.image_alt || p.title" width="640" height="400" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            </div>
+            <div class="flex grow flex-col p-5">
+              <p class="text-xs font-semibold text-primary">{{ p.category }}</p>
+              <h4 class="mt-1.5 text-base font-semibold leading-snug text-foreground line-clamp-2 group-hover:text-primary">{{ p.title }}</h4>
+              <p v-if="p.location || p.client_public" class="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground"><Icon name="pin" class="size-3.5" />{{ [p.location, p.client_public].filter(Boolean).join(' · ') }}</p>
+            </div>
+          </router-link>
+        </li>
+      </ul>
+    </section>
+
         <div v-for="group in groups" :key="group.name || 'projects'" class="mt-8">
           <h3 v-if="group.name" class="flex items-baseline gap-3 border-b border-border pb-3 text-lg font-semibold text-foreground">
             <Icon name="pin" class="size-5 self-center text-primary" />{{ group.name }}<span class="text-xs font-normal text-muted-foreground">{{ group.items.length }} project{{ group.items.length === 1 ? '' : 's' }}</span>
