@@ -1,6 +1,6 @@
 // Content added after the website went live. Each update runs once (its name is kept in settings) and never
 // overwrites anything already edited in the dashboard. Called at the end of migrate.js, so Render gets it at start-up.
-import { copyFile, mkdir, readFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { config, ROOT } from './config.js';
 import { getSetting, insert, one, query, setSetting, update } from './db.js';
@@ -17,15 +17,21 @@ async function storeFile(name) {
 }
 const storeImage = async (name, alt, large = false) => (await saveImageBuffer(await readFile(path.join(SEED, name)), name, alt, null, { large })).url;
 
-// A video already converted (WebM, MP4 copy and poster), so the server does not spend minutes encoding it at start-up.
+// A video already converted (WebM, and an MP4 copy and poster when they exist), so the server does not spend minutes
+// encoding it at start-up. The MP4 and poster are optional: a WebM alone still plays in modern browsers.
 async function storeVideo(name, alt) {
   await mkdir(path.join(config.uploadDir, 'media'), { recursive: true });
   const base = `${name}-${token(4)}`;
-  for (const [from, to] of [[`${name}.webm`, `${base}.webm`], [`${name}.mp4`, `${base}.mp4`], [`${name}-poster.webp`, `${base}-poster.webp`]]) {
-    await copyFile(path.join(SEED, from), path.join(config.uploadDir, 'media', to));
-  }
+  const exists = async (file) => { try { await stat(path.join(SEED, file)); return true; } catch { return false; } };
+  const hasMp4 = await exists(`${name}.mp4`);
+  const hasPoster = await exists(`${name}-poster.webp`);
+  const copies = [[`${name}.webm`, `${base}.webm`]];
+  if (hasMp4) copies.push([`${name}.mp4`, `${base}.mp4`]);
+  if (hasPoster) copies.push([`${name}-poster.webp`, `${base}-poster.webp`]);
+  for (const [from, to] of copies) await copyFile(path.join(SEED, from), path.join(config.uploadDir, 'media', to));
   const row = { filename: `${base}.webm`, url: `/uploads/media/${base}.webm`, alt, mime: 'video/webm', kind: 'video', status: 'ready',
-    poster: `/uploads/media/${base}-poster.webp`, fallback: `/uploads/media/${base}.mp4`, size: (await readFile(path.join(SEED, `${name}.webm`))).length };
+    poster: hasPoster ? `/uploads/media/${base}-poster.webp` : '', fallback: hasMp4 ? `/uploads/media/${base}.mp4` : '',
+    size: (await readFile(path.join(SEED, `${name}.webm`))).length };
   await insert('media', row);
   return row.url;
 }
@@ -153,6 +159,48 @@ const UPDATES = [
       seo_title: 'Company Profile (PDF) | Pawil Ventures',
       seo_description: 'Read or download the Pawil Ventures Limited company profile: services, projects, mission and partners. Construction and waterproofing in Kenya.',
     });
+  }],
+
+  ['homelux-renders-2026-12', async () => {
+    // The Homelux lifestyle shop renders (elevations, ceiling, plan and a short video), added to the existing project.
+    const project = await one("SELECT id, gallery, video FROM projects WHERE slug = 'homelux-lifestyle-shop-fit-out-nairobi'");
+    if (!project || project.video) return;
+    const [front, frontMain, side, far, ceiling, planImg] = await Promise.all([
+      storeImage('homelux-front.webp', 'Homelux lifestyle shop fit-out: front render'),
+      storeImage('homelux-front-main.webp', 'Homelux lifestyle shop fit-out: main shopfront render'),
+      storeImage('homelux-side-front.webp', 'Homelux lifestyle shop fit-out: side and front view render'),
+      storeImage('homelux-farview-front.webp', 'Homelux lifestyle shop fit-out: distant front view render'),
+      storeImage('homelux-ceiling.webp', 'Homelux lifestyle shop fit-out: ceiling design render'),
+      storeImage('homelux-plan.webp', 'Homelux lifestyle shop fit-out: floor plan', true),
+    ]);
+    const video = await storeVideo('homelux-vid', 'Walk-through of the Homelux lifestyle shop fit-out');
+    const old = typeof project.gallery === 'string' ? JSON.parse(project.gallery || '[]') : project.gallery || [];
+    const gallery = [frontMain, side, far, ceiling, ...old.filter((u) => u !== front && u !== frontMain)];
+    const plan = JSON.stringify({ file: '', drawing: planImg, render: planImg, view3d: '', video: '', videoMp4: '', poster: '', wall: 6, threshold: 150, height: 36, rooms: [], facts: [] });
+    await query('UPDATE projects SET image = ?, image_alt = ?, gallery = ?, video = ?, video_title = ?, video_text = ?, layout_image = ?, layout_image_alt = ?, plan = ? WHERE id = ?', [
+      front, 'Homelux lifestyle shop fit-out: front render of the shop', JSON.stringify(gallery), video,
+      'Step through the Homelux shop fit-out',
+      'A walk-through of the Homelux lifestyle shop: the shopfront, display lighting, ceiling and the customer areas, as designed and rendered by Pawil Ventures.',
+      planImg, 'Rendered floor plan of the Homelux lifestyle shop fit-out', plan, project.id]);
+  }],
+
+  ['mitaboni-renders-2026-12', async () => {
+    // The Mitaboni four-bedroom house renders and fly-through, added to the existing project.
+    const project = await one("SELECT id, gallery, plan FROM projects WHERE slug = '4-bedroom-house-design-mitaboni'");
+    if (!project) return;
+    const current = typeof project.plan === 'string' ? JSON.parse(project.plan || '{}') : project.plan || {};
+    if (current.video) return;
+    const scenes = [];
+    for (let i = 1; i <= 6; i += 1) {
+      scenes.push(await storeImage(`mitaboni-scene-${i}.webp`, `Mitaboni four-bedroom house design: render ${i}`));
+    }
+    const fly = await storeVideo('mitaboni-flythrough', 'Fly-through of the Mitaboni four-bedroom house design');
+    const poster = fly.replace(/\.webm$/, '-poster.webp');
+    const old = typeof project.gallery === 'string' ? JSON.parse(project.gallery || '[]') : project.gallery || [];
+    const plan = JSON.stringify({ ...current, video: fly, videoMp4: '', poster });
+    await query('UPDATE projects SET image = ?, image_alt = ?, gallery = ?, layout_image = ?, layout_image_alt = ?, plan = ? WHERE id = ?', [
+      scenes[0], 'Mitaboni four-bedroom house design: front render', JSON.stringify([...scenes, ...old.filter((u) => !scenes.includes(u))]),
+      scenes[0], 'Rendered view of the Mitaboni four-bedroom house', plan, project.id]);
   }],
 
   ['menu-downloads-and-map-2026-12', async () => {

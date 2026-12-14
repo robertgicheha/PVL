@@ -92,7 +92,7 @@ const shown = computed(() => {
   const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
   return (faqs.value as any[]).filter((f) => words.every((w) => `${f.question} ${f.answer}`.toLowerCase().includes(w)));
 });
-const nextSteps = [['Get a quote', '/get-a-quote'], ['Book a site visit', '/book-a-visit'], ['Estimate your building cost', '/cost-estimator'], ['Read our guides', '/blog'], ['Download our company profile', '/downloads']];
+const nextSteps = [['Get a quote', '/get-a-quote'], ['Book a site visit', '/book-a-visit'], ['Estimate your building cost', '/cost-estimator'], ['Read our guides', '/blog'], ['Read our company profile', '/downloads']];
 const cards = computed(() => [
   { title: 'Get a quotation', text: 'Send your drawings, photos or a short description. We reply with the next steps and, where we can, a written quotation.', image: photo(0).image, icon: 'file', to: '/get-a-quote', label: 'Get a quote' },
   { title: 'Book a site visit', text: 'Choose a day and time for our team to see your plot or premises, or meet us for a consultation.', image: photo(1).image, icon: 'calendar', to: '/book-a-visit', label: 'Book a visit' },

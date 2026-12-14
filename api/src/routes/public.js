@@ -12,7 +12,9 @@ const LIVE = "status = 'published' AND (publish_at IS NULL OR publish_at <= UTC_
 const POST_CARD = 'slug, title, excerpt, image, image_alt, category, publish_at, updated_at';
 // Never select client_name / client_phone here: they are private.
 const PROJECT_CARD = 'slug, title, excerpt, image, image_alt, category, county, location, client_public, year, project_status, featured';
-const PROJECT_SPEC = `${PROJECT_CARD}, client_type, duration`;
+const PROJECT_SPEC = `${PROJECT_CARD}, client_type, duration, length_m, width_m`;
+// The projects page sorts by when a project was added and by how often its page has been read.
+const PROJECT_LIST = `${PROJECT_SPEC}, publish_at, (SELECT COUNT(*) FROM page_views v WHERE v.path = CONCAT('/', projects.slug)) AS views`;
 
 const found = (row) => {
   if (!row) throw new HttpError(404, 'Not found');
@@ -20,7 +22,7 @@ const found = (row) => {
 };
 
 export const PUBLIC_SITE_KEYS = ['phone', 'whatsapp', 'email', 'address', 'hours', 'mapQuery', 'socials',
-  'gtmId', 'clarityId', 'tawkId', 'crispId', 'turnstileSiteKey', 'googleReviewUrl', 'googleBusinessUrl', 'whatsappChannelUrl',
+  'gtmId', 'clarityId', 'tawkId', 'crispId', 'captchaProvider', 'turnstileSiteKey', 'recaptchaSiteKey', 'googleReviewUrl', 'googleBusinessUrl', 'whatsappChannelUrl',
   'chatProvider', 'chatWelcome', 'chatOffline', 'mapEmbedUrl'];
 
 const groupBlocks = (rows) => rows.reduce((all, r) => ((all[r.group_key] ||= []).push(r), all), {});
@@ -127,7 +129,7 @@ router.get('/projects', async (req, res) => {
     if (req.query[key]) { where.push(`${key} = ?`); params.push(clip(req.query[key], 100)); }
   }
   const [items, categories, counties] = await Promise.all([
-    query(`SELECT ${PROJECT_SPEC} FROM projects WHERE ${where.join(' AND ')} ORDER BY featured DESC, publish_at DESC`, params),
+    query(`SELECT ${PROJECT_LIST} FROM projects WHERE ${where.join(' AND ')} ORDER BY featured DESC, publish_at DESC`, params),
     query(`SELECT category, COUNT(*) AS total FROM projects WHERE ${LIVE} AND category <> '' GROUP BY category ORDER BY category`),
     query(`SELECT county, COUNT(*) AS total FROM projects WHERE ${LIVE} AND county IS NOT NULL AND county <> '' GROUP BY county ORDER BY total DESC, county`),
   ]);
@@ -136,7 +138,7 @@ router.get('/projects', async (req, res) => {
 
 router.get('/projects/:slug', async (req, res) => {
   const project = found(await one(`SELECT ${PROJECT_CARD}, body, extra_info, gallery, documents, plan, client_type, value_band, duration, scope,
-    outcome, size_area, video, video_title, video_text, layout_image, layout_image_alt,
+    outcome, size_area, length_m, width_m, video, video_title, video_text, layout_image, layout_image_alt,
     seo_title, seo_description, focus_keyword, og_image, noindex, publish_at, updated_at FROM projects WHERE slug = ? AND ${LIVE}`, [req.params.slug]));
   const related = await query(
     `SELECT ${PROJECT_CARD} FROM projects WHERE slug <> ? AND ${LIVE} ORDER BY (county = ?) DESC, (category = ?) DESC, publish_at DESC LIMIT 10`,
@@ -221,6 +223,13 @@ router.get('/downloads/:slug', async (req, res) => {
 router.post('/downloads/:slug/count', async (req, res) => {
   await query(`UPDATE downloads SET download_count = download_count + 1 WHERE slug = ? AND ${LIVE}`, [clip(req.params.slug, 190)]);
   res.json({ ok: true });
+});
+
+// A decoy "download" link hidden in the reader pages. People never see it, so a visit here is a scraper or bot
+// looking for files to take. Nothing is served; the hit is only noted.
+router.get('/download-guard', (req, res) => {
+  console.warn(`[honeytrap] a hidden download link was followed from ${req.ip || 'unknown'}`);
+  res.status(204).end();
 });
 
 router.get('/indexnow-key', async (req, res) => res.json({ key: await indexNowKey() }));

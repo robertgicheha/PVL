@@ -46,7 +46,7 @@
             <button type="button" class="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-4 text-xs font-semibold text-foreground hover:border-primary" @click="share">
               <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Share
             </button>
-            <a v-if="project.plan?.file" :href="project.plan.file" download class="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-4 text-xs font-semibold text-foreground hover:border-primary"><Icon name="download" class="size-4" />Plan (PDF)</a>
+            <a v-if="project.plan?.file" href="#plan" class="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-4 text-xs font-semibold text-foreground hover:border-primary"><Icon name="arrow" class="size-4" />View the plan</a>
           </div>
         </div>
 
@@ -123,7 +123,7 @@
       <div class="mx-auto grid w-full max-w-6xl gap-12 px-5 py-14 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div class="min-w-0">
           <h2 class="st-title">Project description</h2>
-          <div class="prose-pv mt-6 text-[0.95rem]" v-html="project.body"></div>
+          <div class="prose-pv mt-6 text-[0.95rem]" v-html="description"></div>
           <div v-if="project.scope" class="mt-8"><h3 class="text-base font-semibold text-foreground">Scope</h3><p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{{ project.scope }}</p></div>
           <div v-if="project.outcome" class="mt-8"><h3 class="text-base font-semibold text-foreground">Outcome</h3><p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{{ project.outcome }}</p></div>
         </div>
@@ -157,30 +157,24 @@
               <dt class="text-[11px] uppercase tracking-wider text-blue-100">{{ label }}</dt><dd class="text-right font-semibold text-white">{{ value }}</dd>
             </div>
           </dl>
-          <a v-if="project.plan.file" :href="project.plan.file" download class="st-btn mt-7"><Icon name="download" class="mr-2 size-4" />Download the plan (PDF)</a>
         </div>
       </div>
     </section>
 
-    <!-- ═══════════════ PHOTOS: A SLIDER ═══════════════ -->
-    <section v-if="photos.length > 1" class="bg-background">
+    <!-- ═══════════════ GALLERY: A GRID OF PROJECT PHOTOS ═══════════════ -->
+    <section v-if="photos.length" class="bg-background">
       <div class="mx-auto w-full max-w-6xl px-5 py-14 sm:px-6 md:py-20">
-        <div class="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
-          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Inside the project</p>
-          <h2 class="text-2xl font-semibold leading-snug tracking-tight text-foreground sm:text-3xl">A closer look at<br class="max-sm:hidden" /> every space</h2>
-          <div class="flex gap-2 max-sm:hidden">
-            <button type="button" class="grid size-10 place-items-center rounded-full border border-border hover:border-primary hover:text-primary" aria-label="Scroll the photos back" @click="slide(-1)"><Icon name="left" class="size-4" /></button>
-            <button type="button" class="grid size-10 place-items-center rounded-full border border-border hover:border-primary hover:text-primary" aria-label="Scroll the photos on" @click="slide(1)"><Icon name="right" class="size-4" /></button>
-          </div>
+        <div class="max-w-2xl">
+          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-brand">Inside the project</p>
+          <h2 class="mt-2 text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">A closer look at<br class="max-sm:hidden" /> every space</h2>
         </div>
-        <ul ref="slider" class="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] sm:gap-5" @scroll.passive="track">
-          <li v-for="(src, i) in photos" :key="src" class="w-full shrink-0 snap-start sm:w-[calc(50%-0.625rem)] lg:w-[38%]">
+        <ul class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <li v-for="(src, i) in photos" :key="src" class="min-w-0">
             <button type="button" class="group block w-full overflow-hidden rounded-lg bg-muted" :aria-label="`Open photo ${i + 1} of ${photos.length}`" @click="shown = i">
-              <img :src="src" :srcset="imageSet(src)" sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw" :alt="photoAlt(i)" width="640" height="420" loading="lazy" class="aspect-[3/2] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              <img :src="src" :srcset="imageSet(src)" sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" :alt="photoAlt(i)" width="640" height="420" loading="lazy" class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
             </button>
           </li>
         </ul>
-        <div class="mt-5 h-0.5 w-full bg-border" aria-hidden="true"><div class="h-full bg-foreground transition-[width] duration-200" :style="{ width: `${progress}%` }"></div></div>
       </div>
     </section>
 
@@ -306,7 +300,7 @@
 
 <script setup lang="ts">
 // ONE PROJECT, at the website's root: /olympic-energy-office. Everything comes from Dashboard > Content > Projects.
-// Sections: hero gallery, overview and highlights, description with sizes, the plan in 3D, a photo slider, the video,
+// Sections: hero gallery, overview and highlights, description with sizes, the plan in 3D, a photo grid, the video,
 // the layout picture with the summary, documents, and similar projects. Shared colours and buttons: assets/css/stratech.css.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
@@ -333,9 +327,14 @@ const place = computed(() => [project.value.location, project.value.county && `$
 const plan = computed(() => project.value.plan || {});
 const hasPlan = computed(() => Boolean(plan.value.render || plan.value.drawing || plan.value.video || plan.value.view3d));
 const facts = computed<any[]>(() => plan.value.facts || []);
+const description = computed(() => String(project.value.body || '')
+  .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, '')
+  .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, '')
+  .replace(/<img\b[^>]*>/gi, ''));
 
-// ── Gallery: the main image first, then the photos ──
-const photos = computed<string[]>(() => [...new Set([project.value.image, ...(project.value.gallery || [])].filter(Boolean))] as string[]);
+// ── Gallery: the main image first, then the photos. Plans stay in the plan section. ──
+const planSources = computed(() => new Set([project.value.layout_image, plan.value.render, plan.value.drawing, plan.value.view3d, plan.value.poster].filter(Boolean)));
+const photos = computed<string[]>(() => [...new Set([project.value.image, ...(project.value.gallery || [])].filter(Boolean))].filter((src) => !planSources.value.has(src)) as string[]);
 const small = (src: string) => (src?.endsWith('-1280.webp') ? src.replace('-1280.webp', '-640.webp') : src);
 const photoAlt = (i: number) => (i === 0 && project.value.image_alt) || `${project.value.title}, photo ${i + 1}`;
 const current = ref(0);
@@ -368,6 +367,7 @@ async function share() {
 
 // ── Facts ──
 const chips = computed(() => facts.value.slice(0, 4).map((f) => ({ label: f.label, value: f.value })));
+const dimensions = computed(() => (project.value.length_m > 0 && project.value.width_m > 0 ? `${project.value.length_m} m × ${project.value.width_m} m` : ''));
 const highlights = computed(() => [
   { label: 'Location', value: project.value.location || project.value.county, icon: 'pin' },
   { label: 'Client', value: project.value.client_public || project.value.client_type, icon: 'users' },
@@ -377,17 +377,17 @@ const highlights = computed(() => [
   { label: 'Year', value: project.value.year, icon: 'calendar' },
 ].filter((f) => f.value));
 const details = computed(() => [
-  ['Client', project.value.client_public], ['Location', place.value], ['Service', project.value.category], ['Year', project.value.year],
+  ['Client', project.value.client_public], ['Location', place.value], ['Service', project.value.category], ['Dimensions', dimensions.value], ['Year', project.value.year],
   ['Designed by', 'Pawil Ventures'],
 ].filter(([, v]) => v));
-const sizes = computed(() => [['Size', project.value.size_area], ...facts.value.map((f) => [f.label, f.value])].filter(([, v]) => v));
+const sizes = computed(() => [['Size', project.value.size_area], ['Dimensions', dimensions.value], ...facts.value.map((f) => [f.label, f.value])].filter(([, v]) => v));
 const additionally = computed(() => [
   ['Client type', project.value.client_type], ['Service', project.value.category], ['Stage', stage.value], ['Duration', project.value.duration],
   ['Value band', project.value.value_band], ['Year', project.value.year], ['County', project.value.county],
 ].filter(([, v]) => v));
 const layoutRows = computed(() => [
   ...facts.value.map((f) => [f.label, f.value]),
-  ['Plan', plan.value.file ? 'PDF to download' : stage.value],
+  ['Plan', plan.value.file ? 'Read on this page' : stage.value],
 ].filter(([, v]) => v));
 const summaryRows = computed(() => [
   ['Project', project.value.title], ['Client', project.value.client_public], ['Location', place.value], ['Service', project.value.category],
@@ -401,17 +401,6 @@ const layoutPicture = computed(() => {
   if (plan.value.render) return { src: plan.value.render, alt: `Rendered floor plan of ${project.value.title}` };
   return project.value.image ? { src: project.value.image, alt: project.value.image_alt || project.value.title } : null;
 });
-
-// ── Photo slider ──
-const slider = ref<HTMLElement | null>(null);
-const progress = ref(0);
-function track() {
-  const el = slider.value;
-  if (!el) return;
-  const room = el.scrollWidth - el.clientWidth;
-  progress.value = room > 0 ? Math.max(12, Math.round((el.scrollLeft / room) * 100)) : 100;
-}
-function slide(direction: number) { slider.value?.scrollBy({ left: direction * slider.value.clientWidth * 0.8, behavior: 'smooth' }); }
 
 // ── Video: the uploaded file is WebM, with an MP4 copy and a poster beside it ──
 const video = computed(() => {
@@ -437,7 +426,6 @@ const marqueePaused = ref(false);
 const marqueeCards = computed(() => (moving.value ? [...related.value, ...related.value] : related.value));
 
 onMounted(() => {
-  track();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   moving.value = !still && related.value.length > 2;
   if (heroPhotos.value.length > 1) {

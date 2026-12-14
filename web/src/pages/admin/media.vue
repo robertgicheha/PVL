@@ -49,11 +49,24 @@ watch(data, (v) => {
 onBeforeUnmount(() => { clearTimeout(poll); clearTimeout(timer); });
 
 const open = ref(null);
-const editAlt = ref('');
-function show(m) { open.value = m; editAlt.value = m.alt || ''; }
-async function saveAlt() {
-  await adminFetch(`/api/admin/files/${open.value.id}`, { method: 'PATCH', body: { alt: editAlt.value } });
-  open.value.alt = editAlt.value;
+const edit = reactive({ title: '', caption: '', description: '', alt: '' });
+const aiContext = computed(() => (open.value
+  ? `A ${open.value.kind} file named "${name(open.value.url)}"${open.value.description ? `. It shows: ${open.value.description}` : ''}`
+  : ''));
+function show(m) {
+  open.value = m;
+  edit.title = m.title || m.alt || '';
+  edit.caption = m.caption || '';
+  edit.description = m.description || '';
+  edit.alt = m.alt || '';
+}
+function fillFromAi(r) {
+  for (const key of ['title', 'caption', 'description', 'alt']) if (r?.[key]) edit[key] = r[key];
+}
+async function saveMeta() {
+  const saved = await adminFetch(`/api/admin/files/${open.value.id}`, { method: 'PATCH', body: { ...edit } });
+  Object.assign(open.value, saved);
+  toast.success('Saved');
 }
 async function remove(m) {
   if (!window.confirm(`Delete ${name(m.url)}? Pages that use it will show a broken link.`)) return;
@@ -103,7 +116,7 @@ const thumb = (m) => (m.kind === 'image' ? m.url.replace('-1280.webp', '-640.web
             <span v-if="m.kind === 'video'" class="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ m.status === 'processing' ? 'Converting…' : m.status === 'failed' ? 'Failed' : 'WebM' }}</span>
           </span>
           <span class="block p-3">
-            <span class="block truncate text-sm font-semibold">{{ m.alt || name(m.url) }}</span>
+            <span class="block truncate text-sm font-semibold">{{ m.title || m.alt || name(m.url) }}</span>
             <span class="block text-xs text-ink-soft">{{ size(m.size) }}<template v-if="m.created_at"> · {{ dateTime(m.created_at) }}</template></span>
           </span>
         </button>
@@ -115,7 +128,7 @@ const thumb = (m) => (m.kind === 'image' ? m.url.replace('-1280.webp', '-640.web
     <div v-if="open" class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" :aria-label="open.alt || name(open.url)" @click.self="open = null" @keydown.esc="open = null">
       <div class="panel max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto">
         <div class="flex items-start justify-between gap-3">
-          <h2 class="break-all">{{ name(open.url) }}</h2>
+          <h2 class="break-all">{{ open.title || open.alt || name(open.url) }}</h2>
           <button type="button" class="icon-btn" aria-label="Close" @click="open = null"><Icon name="close" class="size-5" /></button>
         </div>
         <img v-if="open.kind === 'image'" :src="open.url" :alt="open.alt" class="max-h-[50vh] w-full rounded-lg object-contain bg-mist">
@@ -124,9 +137,16 @@ const thumb = (m) => (m.kind === 'image' ? m.url.replace('-1280.webp', '-640.web
         </video>
         <p v-else-if="open.kind === 'video'" class="rounded-lg bg-mist p-4 text-sm">{{ open.status === 'failed' ? `Conversion failed: ${open.error || 'unknown error'}` : 'This video is still being converted.' }}</p>
         <iframe v-else-if="open.kind === 'pdf'" :src="open.url" title="PDF preview" class="h-[50vh] w-full rounded-lg border border-[var(--adm-line)]"></iframe>
-        <form class="flex flex-wrap items-end gap-2" @submit.prevent="saveAlt">
-          <FormField v-model="editAlt" label="Description (alt text for pictures, title for files)" class="grow" />
-          <button class="btn-dark">Save</button>
+        <form class="space-y-3 rounded-lg border border-[var(--adm-line)] p-3" @submit.prevent="saveMeta">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="section-title !text-base">Search and caption details</h3>
+            <AiButton mode="media" :current="edit.description" :context="aiContext" label="Write with AI" @use="fillFromAi" />
+          </div>
+          <FormField v-model="edit.title" label="Name (short title)" maxlength="200" />
+          <FormField v-model="edit.caption" label="Caption (shown under the media)" maxlength="300" optional />
+          <FormField v-model="edit.description" label="Description (what it shows, for search)" as="textarea" maxlength="1000" optional />
+          <FormField v-model="edit.alt" label="Alt text (what a screen reader says)" maxlength="300" />
+          <button class="btn-dark">Save details</button>
         </form>
         <dl class="grid gap-1 text-sm sm:grid-cols-2">
           <div><dt class="inline text-ink-soft">Type: </dt><dd class="inline">{{ open.kind }} {{ open.mime ? `(${open.mime})` : '' }}</dd></div>

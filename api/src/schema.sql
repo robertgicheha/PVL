@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS projects (
   publish_at DATETIME NULL,
   seo_title VARCHAR(70), seo_description VARCHAR(170),
   location VARCHAR(160), client_public VARCHAR(160), year VARCHAR(20), size_area VARCHAR(100),
+  length_m DECIMAL(6,2), width_m DECIMAL(6,2),
   extra_info MEDIUMTEXT, documents JSON NULL, plan JSON NULL,
   focus_keyword VARCHAR(120), og_image VARCHAR(300), noindex TINYINT(1) NOT NULL DEFAULT 0,
   video VARCHAR(300), video_title VARCHAR(160), video_text TEXT, layout_image VARCHAR(300), layout_image_alt VARCHAR(300),
@@ -205,6 +206,7 @@ CREATE TABLE IF NOT EXISTS redirects (
 CREATE TABLE IF NOT EXISTS media (
   id INT AUTO_INCREMENT PRIMARY KEY,
   filename VARCHAR(200) NOT NULL, url VARCHAR(300) NOT NULL, alt VARCHAR(300) NOT NULL,
+  title VARCHAR(200), caption VARCHAR(300), description TEXT,
   mime VARCHAR(80), size INT, uploaded_by INT NULL,
   kind VARCHAR(12) NOT NULL DEFAULT 'image', status VARCHAR(12) NOT NULL DEFAULT 'ready',
   poster VARCHAR(300), fallback VARCHAR(300), error VARCHAR(300),

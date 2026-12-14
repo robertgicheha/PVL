@@ -1,12 +1,12 @@
 <template>
   <!-- PROJECT DOCUMENTS: the list and share buttons on one side, the selected PDF to page through on the other (as the
-       company profile on the About page). Files that are not PDFs are listed for download. -->
+       company profile on the About page). These documents are read on the page; they are not offered for download. -->
   <section id="documents" class="scroll-mt-20" :class="light ? 'st-light' : 'st-navy'" aria-labelledby="project-docs-title">
     <div class="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 py-14 md:py-16" :class="current && 'lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)]'">
       <div class="min-w-0">
         <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-brand">Project documents</p>
         <h2 id="project-docs-title" class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl" :class="light ? 'text-foreground' : 'text-white'">{{ current ? current.title || fileName(current.url) : 'Documents' }}</h2>
-        <p class="mt-4 text-sm leading-relaxed" :class="sub">Drawings and documents for {{ project.title }}. Turn the pages here, download them or share a link.</p>
+        <p class="mt-4 text-sm leading-relaxed" :class="sub">Drawings and documents for {{ project.title }}. Turn the pages here or share a link.</p>
 
         <ul class="mt-6 space-y-2">
           <li v-for="(d, i) in documents" :key="d.url">
@@ -20,13 +20,11 @@
                 <span class="block truncate text-sm font-semibold" :class="light ? 'text-foreground' : 'text-white'">{{ d.title || fileName(d.url) }}</span>
                 <span class="text-xs" :class="sub">{{ sizeText(d.size) }}</span>
               </span>
-              <a :href="d.url" download class="shrink-0 border px-3 py-1.5 text-xs font-semibold" :class="light ? 'border-border text-foreground hover:border-primary hover:text-primary' : 'border-white/30 text-white hover:bg-white hover:text-[var(--st-navy)]'">Download<span class="sr-only"> {{ d.title || fileName(d.url) }}</span></a>
             </div>
           </li>
         </ul>
 
         <div v-if="current" class="mt-7 flex flex-wrap gap-3">
-          <a :href="current.url" download class="st-btn"><Icon name="download" class="mr-2 size-4" />Download PDF</a>
           <a :href="current.url" target="_blank" rel="noopener" class="st-btn-light min-h-[2.75rem] self-auto px-6" :class="light && 'border border-border'">Open in a new tab</a>
         </div>
         <ShareBar class="mt-8 border-t pt-6" :class="light ? 'border-border' : 'border-white/15'" :url="shareUrl" :title="`${current?.title || 'Documents'}: ${project.title}`" :text="project.excerpt" label="Share this document" :dark="!light" compact />

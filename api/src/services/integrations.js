@@ -8,19 +8,35 @@ import { getGroup } from './runtime.js';
 
 const env = config.env;
 
-export async function verifyTurnstile(responseToken, ip) {
-  const { turnstileSecret } = await getGroup('integrations');
-  if (!turnstileSecret) {
+export const CAPTCHA_PROVIDERS = ['turnstile', 'recaptcha-v2', 'recaptcha-v3', 'none'];
+
+/** The spam-check provider chosen in Settings. Older records without one keep Cloudflare Turnstile. */
+export const captchaProviderFor = (site) => (CAPTCHA_PROVIDERS.includes(site?.captchaProvider) ? site.captchaProvider : 'turnstile');
+
+/** Checks the token against whichever provider the dashboard chose. Returns quietly for "none". */
+export async function verifyCaptcha(responseToken, ip) {
+  const provider = captchaProviderFor(await getSetting('site', {}));
+  if (provider === 'none') return;
+  const cfg = await getGroup('integrations');
+  const secret = provider === 'turnstile' ? cfg.turnstileSecret : cfg.recaptchaSecret;
+  if (!secret) {
     if (config.production) throw new HttpError(503, 'Form protection is not configured. Please contact us on WhatsApp.');
     return;
   }
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+  const res = await fetch(provider === 'turnstile'
+    ? 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+    : 'https://www.google.com/recaptcha/api/siteverify', {
     method: 'POST',
-    body: new URLSearchParams({ secret: turnstileSecret, response: responseToken || '', remoteip: ip }),
+    body: new URLSearchParams({ secret, response: responseToken || '', remoteip: ip }),
     signal: AbortSignal.timeout(10000),
   });
   const data = await res.json();
   if (!data.success) throw new HttpError(400, 'Spam check failed. Please try again.');
+  // reCAPTCHA v3 returns a score (0 is bot-like, 1 is human-like). v2 has no score.
+  if (provider === 'recaptcha-v3') {
+    const min = Number(cfg.recaptchaMinScore) || 0.5;
+    if (typeof data.score === 'number' && data.score < min) throw new HttpError(400, 'Spam check failed. Please try again.');
+  }
 }
 
 export const googleConfigured = () => ({
@@ -115,9 +131,13 @@ export async function refreshAnalytics() {
 
 export async function integrationStatus() {
   const site = await getSetting('site', {});
+  const integrations = await getGroup('integrations');
+  const provider = captchaProviderFor(site);
   return {
     ...googleConfigured(),
-    turnstile: Boolean((await getGroup('integrations')).turnstileSecret),
+    turnstile: Boolean(integrations.turnstileSecret),
+    captchaProvider: provider,
+    captcha: provider === 'none' ? false : Boolean(provider === 'turnstile' ? integrations.turnstileSecret : integrations.recaptchaSecret),
     gtm: Boolean(site.gtmId),
     liveChat: Boolean(site.chatProvider && site.chatProvider !== 'none'),
     ai: Boolean((await getGroup('ai')).apiKey),

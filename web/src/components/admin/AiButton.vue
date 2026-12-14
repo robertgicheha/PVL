@@ -38,7 +38,7 @@ async function run() {
 }
 function use() {
   const r = result.value;
-  emit('use', props.mode === 'seo' ? r : props.mode === 'text' ? r.text : r.html);
+  emit('use', props.mode === 'seo' || props.mode === 'media' ? r : props.mode === 'text' ? r.text : r.html);
   close();
 }
 const actions = [['write', 'Write new'], ['improve', 'Improve'], ['shorten', 'Shorten'], ['expand', 'Expand'], ['fix', 'Fix spelling']];
@@ -68,7 +68,7 @@ const actions = [['write', 'Write new'], ['improve', 'Improve'], ['shorten', 'Sh
             <textarea v-model="instruction" class="input" rows="3" :placeholder="mode === 'section' ? 'Three reasons to waterproof a flat roof before the rains' : 'For example: mention that we visit the site first'" /></label>
           <label class="block max-w-xs"><span class="label">Tone</span><select v-model="tone" class="input"><option>Professional</option><option>Friendly</option><option>Short and direct</option><option>Warm and reassuring</option></select></label>
           <div v-if="result" class="max-h-64 overflow-auto rounded-lg border border-[var(--adm-line)] bg-[var(--adm-soft)] p-3 text-sm">
-            <dl v-if="mode === 'seo'" class="space-y-1"><div v-for="(value, key) in result" :key="key"><dt class="text-xs text-ink-soft capitalize">{{ String(key).replace(/_/g, ' ') }}</dt><dd>{{ value }}</dd></div></dl>
+            <dl v-if="mode === 'seo' || mode === 'media'" class="space-y-1"><div v-for="(value, key) in result" :key="key"><dt class="text-xs text-ink-soft capitalize">{{ String(key).replace(/_/g, ' ') }}</dt><dd>{{ value }}</dd></div></dl>
             <p v-else-if="mode === 'text'" class="whitespace-pre-line">{{ result.text }}</p>
             <div v-else class="prose-pv" v-html="result.html" />
           </div>

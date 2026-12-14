@@ -19,11 +19,13 @@ const seoExtra = [['focus_keyword', 'VARCHAR(120)'], ['canonical_url', 'VARCHAR(
 extra.pages.push(...seoExtra, ['tags', 'VARCHAR(400)'], ['author_id', 'INT NULL'], ['publish_at', 'DATETIME NULL']);
 extra.posts = seoExtra;
 extra.projects = [['location', 'VARCHAR(160)'], ['client_public', 'VARCHAR(160)'], ['year', 'VARCHAR(20)'], ['size_area', 'VARCHAR(100)'],
+  ['length_m', 'DECIMAL(6,2)'], ['width_m', 'DECIMAL(6,2)'],
   ['extra_info', 'MEDIUMTEXT'], ['documents', 'JSON NULL'], ['plan', 'JSON NULL'],
   ['focus_keyword', 'VARCHAR(120)'], ['og_image', 'VARCHAR(300)'], ['noindex', 'TINYINT(1) NOT NULL DEFAULT 0'],
   ['video', 'VARCHAR(300)'], ['video_title', 'VARCHAR(160)'], ['video_text', 'TEXT'], ['layout_image', 'VARCHAR(300)'], ['layout_image_alt', 'VARCHAR(300)']];
 extra.media = [['kind', "VARCHAR(12) NOT NULL DEFAULT 'image'"], ['status', "VARCHAR(12) NOT NULL DEFAULT 'ready'"],
-  ['poster', 'VARCHAR(300)'], ['fallback', 'VARCHAR(300)'], ['error', 'VARCHAR(300)']];
+  ['poster', 'VARCHAR(300)'], ['fallback', 'VARCHAR(300)'], ['error', 'VARCHAR(300)'],
+  ['title', 'VARCHAR(200)'], ['caption', 'VARCHAR(300)'], ['description', 'TEXT']];
 extra.blog_plan = [['fixed', 'TINYINT(1) NOT NULL DEFAULT 0'], ['image_mode', 'VARCHAR(10)']];
 extra.consent_log = [['action', 'VARCHAR(20)'], ['page', 'VARCHAR(300)'], ['source', 'VARCHAR(190)'], ['device', 'VARCHAR(20)']];
 extra.leads = [...extra.leads, ['visitor_id', 'VARCHAR(64) NULL']];

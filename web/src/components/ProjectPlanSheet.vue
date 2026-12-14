@@ -36,7 +36,6 @@ const steps = [
         </p>
         <div class="mt-7 flex flex-wrap gap-3">
           <router-link to="/get-a-quote" class="inline-flex min-h-[2.75rem] items-center border-2 border-[var(--brand-blue,#05a7e8)] px-6 text-sm font-semibold text-foreground hover:bg-[var(--btn-bg)] hover:text-white">Make a request</router-link>
-          <a v-if="plan.file" :href="plan.file" download class="inline-flex min-h-[2.75rem] items-center gap-2 px-2 text-sm font-semibold text-primary hover:underline"><Icon name="download" class="size-4" />Plan (PDF)</a>
         </div>
       </div>
     </div>

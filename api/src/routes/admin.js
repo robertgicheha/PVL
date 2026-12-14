@@ -14,7 +14,7 @@ import { LEAD_STAGES } from '../lib/rules.js';
 import { clip, formatEAT, HttpError, isEmail, sqlDate, token } from '../lib/util.js';
 import { runBackup } from '../services/backup.js';
 import { deleteMedia, INCOMING, KINDS, saveImageBuffer, saveUpload } from '../services/files.js';
-import { integrationStatus, refreshAnalytics } from '../services/integrations.js';
+import { CAPTCHA_PROVIDERS, integrationStatus, refreshAnalytics } from '../services/integrations.js';
 import { announce } from '../services/indexnow.js';
 import { readMetrics, refreshMetrics } from '../services/metrics.js';
 import { alertTeam, channels, notify } from '../services/notify.js';
@@ -32,6 +32,7 @@ import marketing from './marketing.js';
 import consentAdmin from './consentAdmin.js';
 import { PUBLIC_SITE_KEYS } from './public.js';
 import runtimeSettings from './runtimeSettings.js';
+import { viewGroup } from '../services/runtime.js';
 import alerts from './alerts.js';
 import systemSummary from './systemSummary.js';
 import { alert } from '../services/alerts.js';
@@ -333,7 +334,7 @@ router.get('/files', editor, async (req, res) => {
   const where = ['1 = 1'];
   const params = [];
   if (KINDS.includes(req.query.kind)) { where.push('kind = ?'); params.push(req.query.kind); }
-  if (req.query.q) { where.push('(alt LIKE ? OR filename LIKE ?)'); const like = `%${clip(req.query.q, 80).replace(/[\\%_]/g, '\\$&')}%`; params.push(like, like); }
+  if (req.query.q) { where.push('(alt LIKE ? OR title LIKE ? OR caption LIKE ? OR filename LIKE ?)'); const like = `%${clip(req.query.q, 80).replace(/[\\%_]/g, '\\$&')}%`; params.push(like, like, like, like); }
   const [items, counts, total] = await Promise.all([
     query(`SELECT m.*, u.name AS uploader FROM media m LEFT JOIN users u ON u.id = m.uploaded_by WHERE ${where.join(' AND ')} ORDER BY m.id DESC LIMIT 500`, params),
     query('SELECT kind, COUNT(*) AS total, SUM(size) AS bytes FROM media GROUP BY kind'),
@@ -356,8 +357,12 @@ router.get('/files/:id', editor, async (req, res) => {
 router.patch('/files/:id', editor, async (req, res) => {
   const alt = clip(req.body.alt, 300);
   if (!alt) throw new HttpError(400, 'Add a description');
-  await update('media', id(req), { alt });
-  res.json({ ok: true });
+  const patch = { alt };
+  if ('title' in req.body) patch.title = clip(req.body.title, 200);
+  if ('caption' in req.body) patch.caption = clip(req.body.caption, 300);
+  if ('description' in req.body) patch.description = clip(req.body.description, 1000);
+  await update('media', id(req), patch);
+  res.json({ ok: true, ...patch });
 });
 
 router.delete('/files/:id', editor, async (req, res) => {
@@ -657,10 +662,10 @@ router.get('/backups/:id', adminOnly, async (req, res) => {
 /* ---------- Settings ---------- */
 
 router.get('/settings', adminOnly, async (req, res) => {
-  const [site, estimator, profile, status, theme] = await Promise.all([
-    getSetting('site', {}), getSetting('estimator', {}), getSetting('companyProfile'), integrationStatus(), getTheme(),
+  const [site, estimator, profile, status, theme, integrations] = await Promise.all([
+    getSetting('site', {}), getSetting('estimator', {}), getSetting('companyProfile'), integrationStatus(), getTheme(), viewGroup('integrations'),
   ]);
-  res.json({ site, estimator, theme, themeDefaults: THEME, hasProfile: Boolean(profile), status: { ...status, ...(await channels()) } });
+  res.json({ site, estimator, theme, themeDefaults: THEME, hasProfile: Boolean(profile), integrations, status: { ...status, ...(await channels()) } });
 });
 
 router.put('/settings/theme', adminOnly, async (req, res) => {
@@ -681,6 +686,8 @@ router.put('/settings/site', adminOnly, async (req, res) => {
       const value = (raw.match(/src="([^"]+)"/)?.[1] || raw).replace(/&amp;/g, '&').slice(0, 1500);
       if (value && !/^https:\/\/www\.google\.com\/maps\/embed\?pb=[\w!.%:*-]+(&[\w=.%-]*)*$/.test(value)) throw new HttpError(400, 'Map: paste the embed code from Google Maps > Share > Embed a map');
       site[key] = value;
+    } else if (key === 'captchaProvider') {
+      site[key] = CAPTCHA_PROVIDERS.includes(req.body[key]) ? req.body[key] : 'turnstile';
     } else {
       const value = clip(req.body[key], 300);
       if (value && /Url$/.test(key) && !/^https:\/\//.test(value)) throw new HttpError(400, `${key} must start with https://`);

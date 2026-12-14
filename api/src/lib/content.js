@@ -31,6 +31,7 @@ export function buildRecord(resource, body) {
     switch (field.type) {
       case 'richtext': value = cleanHtml(clip(raw, field.max)); break;
       case 'number': value = Number.isFinite(Number(raw)) ? Math.trunc(Number(raw)) : 0; if (field.max !== undefined) value = Math.min(field.max, Math.max(field.min ?? 0, value)); break;
+      case 'decimal': value = Number.isFinite(Number(raw)) ? Math.round(Number(raw) * 100) / 100 : 0; if (field.max !== undefined) value = Math.min(field.max, Math.max(field.min ?? 0, value)); break;
       case 'boolean': value = raw ? 1 : 0; break;
       case 'select': value = field.options.includes(raw) ? raw : field.options[0]; break;
       case 'datetime':
@@ -81,6 +82,10 @@ export function buildRecord(resource, body) {
   }
   if (record.hero_image && !record.hero_image_alt) errors.hero_image_alt = 'Describe the image for screen readers and search engines';
   if ('author_id' in record && !record.author_id) record.author_id = null;
+  // Floor area is worked out from length × width when both are given; otherwise the typed size text is kept.
+  if ('length_m' in record && 'width_m' in record && record.length_m > 0 && record.width_m > 0) {
+    record.size_area = `${Math.round(record.length_m * record.width_m * 10) / 10} m²`;
+  }
   if ('publish_at' in record && !record.publish_at && record.status === 'published') record.publish_at = sqlDate();
   if (Object.keys(errors).length) throw new HttpError(400, 'Please check the highlighted fields', errors);
   return record;

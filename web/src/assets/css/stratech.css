@@ -1,7 +1,7 @@
 /* The navy layout of the About and Why-choose-us pages (and the header on those two pages). */
 /* Colours come from the brand settings (composables/useBrand.js); these are the defaults. */
 /* Light mode: the bands are deep shades of the theme blue. Dark mode: the brand grey. */
-:root { --st-deep: #024864; --st-navy: #035778; --st-card: #035d81; --st-button: #047cac; }
+:root { --st-deep: #05a7e8; --st-navy: #05a7e8; --st-card: #05a7e8; --st-button: #05a7e8; }
 html.dark body {
   --st-deep: var(--st-grey-deep, #3d3e3e); --st-navy: var(--st-grey-navy, #4e4f50); --st-card: var(--st-grey-card, #5a5b5c);
   --color-navy-950: var(--navy-grey-950, #373738); --color-navy-900: var(--navy-grey-900, #4e4f50);
@@ -37,7 +37,8 @@ html.dark .site-shell .st-light { background: #262727; }
 /* The footer, on every page: the brand grey, white headings, light text, the logo on a white plate. */
 .site-shell footer.site-footer, footer.site-footer { background: var(--st-navy); color: rgb(226 232 240); border-color: transparent; }
 footer.site-footer h2, footer.site-footer .text-ink, footer.site-footer .font-bold { color: #fff; }
-footer.site-footer a:hover, footer.site-footer button:hover { color: var(--brand-blue, #05a7e8); }
+footer.site-footer a:hover:not(.bg-brand-700), footer.site-footer button:hover { color: var(--color-brand-900); }
+html.dark footer.site-footer a:hover:not(.bg-brand-700), html.dark footer.site-footer button:hover { color: var(--color-brand-300); }
 footer.site-footer .text-brand-700 { color: var(--brand-blue, #05a7e8); }
 footer.site-footer .border-line, footer.site-footer .border-t { border-color: rgb(255 255 255 / 0.12); }
 footer.site-footer .bg-brand-50 { background: var(--st-deep); }
@@ -48,7 +49,8 @@ footer.site-footer input { color: var(--color-ink); }
 .site-shell header.header-navy { background: var(--st-deep); border-color: transparent; }
 .site-shell header.header-navy > div > nav { color: #fff; }
 .site-shell header.header-navy > div > nav ul { color: var(--color-ink); }
-.site-shell header.header-navy > div > nav > a:hover, .site-shell header.header-navy > div > nav > div > button:hover { color: var(--color-brand-300); }
+.site-shell header.header-navy > div > nav > a:hover, .site-shell header.header-navy > div > nav > div > button:hover { color: var(--color-brand-900); }
+html.dark .site-shell header.header-navy > div > nav > a:hover, html.dark .site-shell header.header-navy > div > nav > div > button:hover { color: var(--color-brand-300); }
 .site-shell header.header-navy > div > nav > a.text-brand-700 { color: #fff; box-shadow: inset 0 -2px 0 #fff; }
 .site-shell header.header-navy > div > div > button { color: #fff; border-color: rgb(255 255 255 / 0.35); }
 .site-shell header.header-navy > div > div > button:hover { background: rgb(255 255 255 / 0.12); }

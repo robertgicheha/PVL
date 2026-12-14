@@ -130,6 +130,7 @@ const API_KEYS = [
   ['DATA_KEY', 'Encryption key', 'Secrets', true, 'DANGER: changing it makes existing backups, 2FA enrolments and saved passwords for email, WhatsApp and AI unreadable.'],
   ['INTERNAL_SECRET', 'Shared secret with the website', 'Secrets', true, 'Must equal NUXT_INTERNAL_SECRET in the website file.'],
   ['TURNSTILE_SECRET', 'Cloudflare Turnstile secret (fallback)', 'Integrations', true, 'A value saved on Settings > Integrations is not needed when this is set.'],
+  ['RECAPTCHA_SECRET', 'Google reCAPTCHA secret (fallback)', 'Integrations', true, 'A value saved on Settings > Integrations is not needed when this is set.'],
   ['GOOGLE_SERVICE_ACCOUNT_FILE', 'Google service account file path', 'Integrations'], ['GA4_PROPERTY_ID', 'GA4 property ID', 'Integrations'],
   ['GSC_SITE_URL', 'Search Console property', 'Integrations'],
   ['BACKUP_DIR', 'Backup folder', 'Backups'], ['BACKUP_RETENTION_DAYS', 'Days to keep backups', 'Backups'],

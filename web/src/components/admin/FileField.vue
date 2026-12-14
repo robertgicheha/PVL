@@ -26,7 +26,7 @@ async function upload() {
   try {
     const saved = await adminFetch('/api/admin/files', { method: 'POST', body });
     model.value = saved.url;
-    emit('picked', { ...saved, size: saved.size || file.size, title: saved.alt });
+    emit('picked', { ...saved, size: saved.size || file.size, title: saved.title || saved.alt });
     input.value.value = '';
   } catch (e) { error.value = errorText(e); }
   busy.value = false;
@@ -38,7 +38,7 @@ async function browse() {
 }
 function choose(item) {
   model.value = item.url;
-  emit('picked', { url: item.url, kind: item.kind, size: item.size, title: item.alt });
+  emit('picked', { url: item.url, kind: item.kind, size: item.size, title: item.title || item.alt });
   library.value = null;
 }
 const name = (url) => decodeURIComponent(String(url).split('/').pop());
@@ -62,7 +62,7 @@ const name = (url) => decodeURIComponent(String(url).split('/').pop());
         <button type="button" class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-mist" @click="choose(item)">
           <img v-if="item.kind === 'image'" :src="item.url.replace('-1280.webp', '-640.webp')" alt="" class="size-10 rounded object-cover">
           <span v-else class="grid size-10 place-items-center rounded bg-mist text-[10px] font-bold uppercase">{{ item.kind }}</span>
-          <span class="min-w-0 truncate">{{ item.alt || name(item.url) }}</span>
+          <span class="min-w-0 truncate">{{ item.title || item.alt || name(item.url) }}</span>
         </button>
       </li>
       <li v-if="!library.length" class="px-3 py-2 text-ink-soft">No files yet.</li>

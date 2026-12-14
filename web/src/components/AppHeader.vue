@@ -35,7 +35,7 @@ const hasMenu = (item) => item.kind === 'services' || (item.kind === 'menu' && i
       <nav aria-label="Main" class="hidden items-center text-sm font-semibold xl:flex">
         <template v-for="item in nav.header" :key="item.label">
           <div v-if="hasMenu(item)" class="relative" @mouseleave="menu = ''">
-            <button type="button" class="flex min-h-11 items-center gap-1 px-3 hover:text-brand-700" :aria-expanded="menu === item.label" @click="toggle(item.label)" @mouseenter="menu = item.label">
+            <button type="button" class="flex min-h-11 items-center gap-1 px-3 hover:text-brand-900" :aria-expanded="menu === item.label" @click="toggle(item.label)" @mouseenter="menu = item.label">
               {{ item.label }} <Icon name="chevron" class="size-4" />
             </button>
             <div v-show="menu === item.label" class="absolute left-0 w-72 pt-1">
@@ -44,7 +44,7 @@ const hasMenu = (item) => item.kind === 'services' || (item.kind === 'menu' && i
               </ul>
             </div>
           </div>
-          <RouterLink v-else :to="item.to" class="px-3 py-3 hover:text-brand-700" :exact-active-class="item.to === '/' ? 'text-brand-700' : ''" :active-class="item.to === '/' ? '' : 'text-brand-700'">{{ item.label }}</RouterLink>
+          <RouterLink v-else :to="item.to" class="px-3 py-3 hover:text-brand-900" :exact-active-class="item.to === '/' ? 'text-brand-700' : ''" :active-class="item.to === '/' ? '' : 'text-brand-700'">{{ item.label }}</RouterLink>
         </template>
       </nav>
 
@@ -66,14 +66,14 @@ const hasMenu = (item) => item.kind === 'services' || (item.kind === 'menu' && i
       <ul class="wrap py-2">
         <li v-for="item in nav.header" :key="item.label" class="border-b border-line/70 last:border-0">
           <template v-if="hasMenu(item)">
-            <button type="button" class="flex min-h-12 w-full items-center justify-between py-3 text-left text-base font-semibold" :aria-expanded="group === item.label" @click="group = group === item.label ? '' : item.label">
+            <button type="button" class="flex min-h-12 w-full items-center justify-between py-3 text-left text-base font-semibold hover:text-brand-900" :aria-expanded="group === item.label" @click="group = group === item.label ? '' : item.label">
               {{ item.label }} <Icon name="chevron" class="size-5 transition" :class="group === item.label && 'rotate-180'" />
             </button>
             <ul v-show="group === item.label" class="mb-2 ml-1 border-l-2 border-brand-100 pl-4">
-              <li v-for="c in children(item)" :key="c.to"><RouterLink :to="c.to" class="block min-h-11 py-2.5 text-ink-soft" :class="c.strong && 'font-semibold text-brand-700'">{{ c.label }}</RouterLink></li>
+              <li v-for="c in children(item)" :key="c.to"><RouterLink :to="c.to" class="block min-h-11 py-2.5 text-ink-soft hover:text-brand-900" :class="c.strong && 'font-semibold text-brand-700'">{{ c.label }}</RouterLink></li>
             </ul>
           </template>
-          <RouterLink v-else :to="item.to" class="flex min-h-12 items-center py-3 text-base font-semibold">{{ item.label }}</RouterLink>
+          <RouterLink v-else :to="item.to" class="flex min-h-12 items-center py-3 text-base font-semibold hover:text-brand-900">{{ item.label }}</RouterLink>
         </li>
         <li class="grid gap-2 py-4 sm:grid-cols-2">
           <RouterLink :to="nav.cta.to" class="btn-brand w-full">{{ nav.cta.label }}</RouterLink>

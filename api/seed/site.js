@@ -92,7 +92,7 @@ export const settings = {
       TikTok: 'https://www.tiktok.com/@pawilventures',
       X: 'https://x.com/pawilventures',
     },
-    gtmId: '', tawkId: '', crispId: '', turnstileSiteKey: '',
+    gtmId: '', tawkId: '', crispId: '', captchaProvider: 'turnstile', turnstileSiteKey: '', recaptchaSiteKey: '',
     googleReviewUrl: '', googleBusinessUrl: '', whatsappChannelUrl: '',
   },
   security: { maxAttempts: 5, lockMinutes: 15, sessionDays: 7 },

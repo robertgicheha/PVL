@@ -64,8 +64,8 @@ export async function saveImageBuffer(buffer, name, alt, userId, { large = false
     }
   } catch { throw new HttpError(400, 'That file is not a supported image'); }
   const url = `/uploads/media/${base}-1280.webp`;
-  const id = await insert('media', { filename: `${base}.webp`, url, alt: clip(alt, 300), mime: 'image/webp', size, uploaded_by: userId || null, kind: 'image', status: 'ready' });
-  return { id, url, alt: clip(alt, 300), kind: 'image', status: 'ready', large: large ? url.replace('-1280.webp', '-2400.webp') : undefined };
+  const id = await insert('media', { filename: `${base}.webp`, url, alt: clip(alt, 300), title: clip(alt, 200), mime: 'image/webp', size, uploaded_by: userId || null, kind: 'image', status: 'ready' });
+  return { id, url, alt: clip(alt, 300), title: clip(alt, 200), kind: 'image', status: 'ready', large: large ? url.replace('-1280.webp', '-2400.webp') : undefined };
 }
 
 /** Stores a file multer saved to the incoming folder. Removes it afterwards in every case. */
@@ -84,7 +84,7 @@ export async function saveUpload(file, { alt, userId, large = false } = {}) {
       const original = path.join(MEDIA(), 'originals', `${base}${path.extname(file.originalname).toLowerCase() || '.video'}`);
       await rename(file.path, original);
       const row = {
-        filename: path.basename(original), url: `/uploads/media/${base}.webm`, alt: label, mime: 'video/webm', size: file.size,
+        filename: path.basename(original), url: `/uploads/media/${base}.webm`, alt: label, title: clip(label, 200), mime: 'video/webm', size: file.size,
         uploaded_by: userId || null, kind: 'video', status: 'processing', poster: `/uploads/media/${base}-poster.webp`, fallback: `/uploads/media/${base}.mp4`,
       };
       const id = await insert('media', row);
@@ -95,8 +95,8 @@ export async function saveUpload(file, { alt, userId, large = false } = {}) {
     await mkdir(FILES(), { recursive: true });
     await rename(file.path, path.join(FILES(), `${base}.${ext}`));
     const url = `/uploads/files/${base}.${ext}`;
-    const id = await insert('media', { filename: `${base}.${ext}`, url, alt: label, mime: kind === 'pdf' ? 'application/pdf' : DOCUMENTS[ext], size: file.size, uploaded_by: userId || null, kind, status: 'ready' });
-    return { id, url, alt: label, kind, status: 'ready', size: file.size };
+    const id = await insert('media', { filename: `${base}.${ext}`, url, alt: label, title: clip(label, 200), mime: kind === 'pdf' ? 'application/pdf' : DOCUMENTS[ext], size: file.size, uploaded_by: userId || null, kind, status: 'ready' });
+    return { id, url, alt: label, title: clip(label, 200), kind, status: 'ready', size: file.size };
   } finally {
     await rm(file.path, { force: true });
   }

@@ -1,6 +1,6 @@
 <script setup>
 // FLOOR PLAN STUDIO (Dashboard > Content > Projects > Floor plan).
-// 1. Upload the plan PDF (visitors can download it). 2. Cut the line drawing and the coloured plan out of the PDF or a
+// 1. Upload the plan PDF (visitors read it on the project page). 2. Cut the line drawing and the coloured plan out of the PDF or a
 // picture. 3. Tune how walls are found and how tall they are. 4. Place room labels. 5. Make the animation: the 3D scene
 // is played on a canvas and recorded to a WebM video in this browser; the server then makes WebM, MP4 and a poster.
 import { TIMELINE, drawFrame, loadImage, maskPreview, photoSeconds, prepare, sceneColours } from '../../composables/floorPlanScene.js';
@@ -227,8 +227,8 @@ onBeforeUnmount(() => { job.value = null; clearTimeout(timer); });
 
     <!-- 1 -->
     <section class="space-y-2">
-      <h3 class="font-semibold">1. Plan file for download</h3>
-      <FileField v-model="plan.file" label="Plan (PDF or picture). Visitors can download it." accept=".pdf,image/*" kind="pdf" />
+      <h3 class="font-semibold">1. Plan file (read on the page)</h3>
+      <FileField v-model="plan.file" label="Plan (PDF or picture). Visitors read it on the project page." accept=".pdf,image/*" kind="pdf" />
     </section>
 
     <!-- 2 -->

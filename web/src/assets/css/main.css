@@ -31,11 +31,11 @@
   --color-brand-700: #03729e;
   --color-brand-800: #036890;
   --color-brand-900: #035475;
-  /* Deep navy built from the logo blue: the dark bands of the website. */
-  --color-navy-950: #023e56;
-  --color-navy-900: #035778;
-  --color-navy-800: #035d81;
-  --color-navy-700: #04709b;
+  /* Bands and banners use the brand blue itself (#05A7E8); depth comes from the overlay opacities. */
+  --color-navy-950: #05a7e8;
+  --color-navy-900: #05a7e8;
+  --color-navy-800: #05a7e8;
+  --color-navy-700: #05a7e8;
   --color-steel-50: #f4f4f5;
   --color-steel-100: #e6e6e7;
   --color-steel-200: #cdcece;
@@ -146,7 +146,7 @@
 
 /* ═══ Buttons: one colour for every button on the website (Dashboard > Settings > Brand colours) ═══
    Not in a layer on purpose, so it wins over the utility classes written on each button. */
-:root { --btn-bg: #047cac; --btn-fg: #ffffff; --btn-hover: #036b94; --btn-radius: 6px; --brand-light: #f0f4f4; }
+:root { --btn-bg: #05a7e8; --btn-fg: #ffffff; --btn-hover: #049fd9; --btn-radius: 6px; --brand-light: #f0f4f4; }
 .site-shell :is(.btn-brand, .btn-dark, .st-btn, a.bg-primary.text-white, button.bg-primary.text-white, a.bg-primary.text-primary-foreground) {
   background-color: var(--btn-bg); color: var(--btn-fg); border-radius: var(--btn-radius);
 }

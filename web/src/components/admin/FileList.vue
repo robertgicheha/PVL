@@ -1,5 +1,5 @@
 <script setup>
-// A list of documents for visitors to read or download (plans, specifications, certificates).
+// A list of documents for visitors to read on the page (plans, specifications, certificates).
 const model = defineModel({ type: Array, default: () => [] });
 defineProps({ label: { type: String, required: true } });
 const adding = ref('');

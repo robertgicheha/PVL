@@ -5,7 +5,7 @@ const successFor = [
   ['/api/auth/login', false], ['/api/auth/totp', 'Signed in'], ['/api/auth/forgot', 'If the account exists, a reset link is on its way'],
   ['/api/auth/reset', 'Your password has been changed'], ['/api/estimate/enquiry', 'Sent. We will review it with you'], ['/api/estimate', false],
   ['/api/auth/setup/finish', 'Your account is ready'], ['/api/auth/setup', false],
-  ['/api/bookings', 'Your booking request has been sent'], ['/api/profile-request', 'Your download is ready'], ['/api/leads', 'Your request has been sent'],
+  ['/api/bookings', 'Your booking request has been sent'], ['/api/profile-request', 'Thanks, the profile is ready below'], ['/api/leads', 'Your request has been sent'],
 ];
 
 /** Shared submit handling: busy state, field errors, and a toast for success or failure. */

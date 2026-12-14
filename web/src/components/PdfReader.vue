@@ -1,13 +1,14 @@
 <template>
-  <div ref="root" class="overflow-hidden rounded-lg border border-border bg-card shadow-sm" :class="full ? 'fixed inset-0 z-[80] flex flex-col rounded-none' : ''">
+  <div ref="root" data-readonly class="relative select-none overflow-hidden rounded-lg border border-border bg-card shadow-sm" :class="full ? 'fixed inset-0 z-[80] flex flex-col rounded-none' : ''">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[var(--st-deep)] px-4 py-3 text-white">
       <p class="min-w-0 truncate text-sm font-semibold">{{ title }}<span v-if="pages" class="ml-2 font-normal text-white/70">· {{ pages }} page{{ pages === 1 ? '' : 's' }}</span></p>
-      <div class="flex gap-2">
+      <div class="flex items-center gap-2">
+        <span class="rounded bg-white/10 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/80">Read-only</span>
         <button type="button" class="rounded-md border border-white/30 px-3 py-1.5 text-xs font-semibold hover:border-white" @click="full = !full">{{ full ? 'Close' : 'Full screen' }}</button>
-        <a :href="url" download class="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white" @click="$emit('download')">Download</a>
       </div>
     </div>
-    <div ref="scroller" class="overflow-y-auto bg-[#e9ecec] p-3 sm:p-5" :class="full ? 'grow' : 'max-h-[80vh]'">
+    <div ref="scroller" class="relative overflow-y-auto bg-[#e9ecec] p-3 sm:p-5" :class="full ? 'grow' : 'max-h-[80vh]'">
+      <span class="pointer-events-none absolute inset-0 z-10 grid place-items-center" aria-hidden="true"><span class="-rotate-[30deg] text-2xl font-bold uppercase tracking-[0.3em] text-black/5 sm:text-4xl">Pawil Ventures</span></span>
       <p v-if="state === 'loading'" class="py-16 text-center text-sm text-muted-foreground">Opening the document…</p>
       <p v-else-if="state === 'failed'" class="py-16 text-center text-sm text-muted-foreground">This document cannot be shown here. <a :href="url" target="_blank" rel="noopener" class="font-semibold text-primary underline">Open it in a new tab</a>.</p>
       <div v-for="n in pages" :key="n" :data-page="n" class="relative mx-auto mb-4 max-w-4xl bg-white shadow last:mb-0" :style="{ aspectRatio: ratio }">
@@ -21,9 +22,10 @@
 // READS A PDF ON THE PAGE. Pages are drawn as they scroll into view, so long documents open quickly on phones.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { openPdf, renderPage } from '../composables/usePdf.js';
+import { useDeterrence } from '../composables/useDeterrence.js';
 
 const props = defineProps({ url: { type: String, required: true }, title: { type: String, default: 'Document' } });
-defineEmits(['download']);
+useDeterrence();
 
 const root = ref(null);
 const scroller = ref(null);

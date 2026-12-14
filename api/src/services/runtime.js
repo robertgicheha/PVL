@@ -28,6 +28,7 @@ export const GROUPS = {
   },
   integrations: {
     turnstileSecret: ['TURNSTILE_SECRET', '', true],
+    recaptchaSecret: ['RECAPTCHA_SECRET', '', true], recaptchaMinScore: [null, '0.5'],
   },
   // Website Metrics. The Google service account key is the whole JSON file, pasted in.
   metrics: {

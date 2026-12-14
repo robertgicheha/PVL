@@ -1,12 +1,13 @@
 <template>
-  <div ref="root" class="flipbook select-none" :class="{ 'is-full': full }">
+  <div ref="root" data-readonly class="flipbook select-none" :class="{ 'is-full': full }">
     <!-- The book: two pages side by side on wide screens (the cover on its own), one page on phones. -->
     <div ref="stage" class="relative mx-auto flex items-center justify-center" :style="{ maxWidth: spread ? '58rem' : '28rem' }"
       tabindex="0" role="region" :aria-roledescription="'book'" :aria-label="`${title}: use the arrow keys to turn the pages`"
       @keydown.right.prevent="next" @keydown.left.prevent="prev" @pointerdown="swipeStart" @pointerup="swipeEnd">
       <div class="book relative w-full" :style="{ aspectRatio: spread ? `${ratio * 2}` : `${ratio}` }">
+        <span class="pointer-events-none absolute bottom-2 right-2 z-10 rounded bg-black/40 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-white/80">Pawil Ventures · view only</span>
         <p v-if="state !== 'ready'" class="absolute inset-0 grid place-items-center rounded bg-white/5 px-6 text-center text-sm" :class="dark ? 'text-blue-100' : 'text-muted-foreground'">
-          {{ state === 'failed' ? 'The document could not be shown here. Use the download button.' : 'Opening the document…' }}
+          {{ state === 'failed' ? 'The document could not be shown here. Please try again later.' : 'Opening the document…' }}
         </p>
         <template v-else>
           <!-- Left and right pages under the turning leaf -->
@@ -44,12 +45,14 @@
 // right page (or swipe, or press the arrow keys) to turn forward; the left page to go back.
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { openPdf, renderPage } from '../composables/usePdf.js';
+import { useDeterrence } from '../composables/useDeterrence.js';
 
 const props = defineProps({
   url: { type: String, required: true },
   title: { type: String, default: 'Document' },
   dark: { type: Boolean, default: false }, // on a grey band
 });
+useDeterrence();
 
 const root = ref(null);
 const stage = ref(null);

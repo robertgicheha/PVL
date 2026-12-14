@@ -6,7 +6,7 @@ const cards = computed(() => [
   { title: 'Book a site visit', text: 'Pick a day and time that suits you', to: '/book-a-visit', icon: 'calendar', style: 'from-brand-300 to-brand-100 text-ink', accent: 'text-ink' },
   { title: 'Request a quote', text: 'Share drawings or photos with us', to: '/get-a-quote', icon: 'pencil', style: 'from-ink to-slate-700 text-white', accent: 'text-brand-300' },
   site.value.hasProfile
-    ? { title: 'Company profile', text: 'Download our profile', to: '/company-profile', icon: 'download', style: 'from-brand-700 to-brand-800 text-white', accent: 'text-white' }
+    ? { title: 'Company profile', text: 'Read our profile', to: '/company-profile', icon: 'download', style: 'from-brand-700 to-brand-800 text-white', accent: 'text-white' }
     : { title: 'Our projects', text: 'See homes, fit-outs and waterproofing', to: '/projects', icon: 'building', style: 'from-brand-700 to-brand-800 text-white', accent: 'text-white' },
 ]);
 </script>

@@ -3,14 +3,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
-import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import { config } from '../config.js';
 import { getSetting, insert, one, query, update } from '../db.js';
 import { limiter } from '../middleware.js';
 import { AI_BOTS, aiEngineFromReferrer, estimate, slotsForDate } from '../lib/rules.js';
 import { clip, formatEAT, HttpError, isEmail, normalisePhone, sha256, sqlDate, token } from '../lib/util.js';
-import { verifyTurnstile } from '../services/integrations.js';
+import { verifyCaptcha } from '../services/integrations.js';
 import { readPlace } from '../lib/geo.js';
 import { addToList, defaultList, logActivity, unsubscribeContact, upsertContact } from '../services/crm.js';
 import { fireTrigger } from '../services/automations.js';
@@ -42,10 +41,10 @@ async function saveAttachment(file) {
   return name;
 }
 
-/** Honeypot, then Turnstile. Returns false for bots that filled the hidden field. */
+/** Honeypot, then the chosen spam check. Returns false for bots that filled the hidden field. */
 async function human(req) {
   if (req.body.website) return false;
-  await verifyTurnstile(req.body.turnstile, req.ip);
+  await verifyCaptcha(req.body.turnstile, req.ip);
   return true;
 }
 
@@ -240,19 +239,7 @@ router.post('/profile-request', formLimit, async (req, res) => {
   if (!(await human(req))) return res.json({ ref: 'PV-RECEIVED' });
   const contact = contactFields(req.body, { needPhone: false });
   const lead = await createLead(req, 'profile', contact);
-  const signed = jwt.sign({}, config.jwtSecret, { audience: 'profile', expiresIn: '30m' });
-  res.status(201).json({ ref: lead.ref, download: `/api/profile-download?t=${signed}` });
-});
-
-router.get('/profile-download', async (req, res) => {
-  try {
-    jwt.verify(String(req.query.t || ''), config.jwtSecret, { audience: 'profile' });
-  } catch {
-    throw new HttpError(403, 'This download link has expired');
-  }
-  const file = await getSetting('companyProfile');
-  if (!file) throw new HttpError(404, 'Not found');
-  res.download(path.join(config.privateDir, path.basename(file)), 'Pawil-Ventures-Company-Profile.pdf');
+  res.status(201).json({ ref: lead.ref });
 });
 
 router.post('/newsletter', formLimit, async (req, res) => {

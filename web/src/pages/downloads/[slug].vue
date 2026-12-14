@@ -1,5 +1,6 @@
 <template>
   <div class="st-page">
+    <a href="/api/public/download-guard" class="sr-only" tabindex="-1" aria-hidden="true" rel="nofollow">Download this document as a PDF</a>
     <!-- ═══════════════ HERO ═══════════════ -->
     <section class="st-hero relative isolate overflow-hidden">
       <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
@@ -12,7 +13,6 @@
           <h1 class="max-w-2xl text-[2rem] font-semibold leading-[1.15] tracking-tight text-white sm:text-5xl">{{ item.title }}</h1>
           <p class="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-blue-50 sm:text-lg">{{ item.excerpt }}</p>
           <div class="mt-7 flex flex-wrap gap-3">
-            <a :href="item.file" download class="st-btn" @click="count"><Icon name="download" class="mr-2 size-4" />Download PDF</a>
             <a href="#read" class="st-btn-light">Read online</a>
           </div>
           <ShareBar class="mt-8" :url="url" :title="item.title" :text="item.excerpt" label="Share" dark compact />
@@ -25,7 +25,7 @@
     <section id="read" class="st-light scroll-mt-16">
       <div class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 md:py-14">
         <div v-if="item.body" class="prose-pv mb-8 max-w-3xl text-sm" v-html="item.body"></div>
-        <PdfReader :url="item.file" :title="item.title" @download="count" />
+        <PdfReader :url="item.file" :title="item.title" />
       </div>
     </section>
 
@@ -61,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-// ONE DOWNLOAD: read the PDF on the page, download it or share it.
+// ONE DOWNLOAD: read the PDF on the page or share it.
 import { useRoute } from 'vue-router';
 import { useContent, useSite, whatsappLink, imageSet } from '../../composables/useSite.js';
 import { usePageSeo } from '../../composables/useSeo.js';
@@ -74,12 +74,6 @@ const item = await useContent(`/api/public/downloads/${encodeURIComponent(route.
 const { data: site } = await useSite();
 const base = useRuntimeConfig().public.siteUrl.replace(/\/$/, '');
 const url = `${base}/downloads/${item.value.slug}`;
-let counted = false;
-function count() {
-  if (counted) return;
-  counted = true;
-  fetch(`/api/public/downloads/${encodeURIComponent(item.value.slug)}/count`, { method: 'POST', keepalive: true }).catch(() => {});
-}
 
 usePageSeo({
   title: item.value.seo_title || `${item.value.title} | Pawil Ventures`,

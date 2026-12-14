@@ -254,8 +254,7 @@
                 <SwiperSlide v-for="industry in home.industries" :key="industry.slug" class="!h-auto">
                   <router-link :to="`/industries/${industry.slug}`" class="group relative isolate block aspect-[7/10] overflow-hidden rounded-xl bg-[#0a4670]">
                     <img v-if="industry.image" :src="industry.image" :srcset="imageSet(industry.image)" sizes="(min-width: 1024px) 640px, 100vw" alt="" loading="lazy" class="absolute inset-0 -z-20 size-full object-cover grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0" />
-                    <span class="absolute inset-0 -z-10 bg-linear-to-b from-brand-900 via-brand-800/75 to-brand-700/25" aria-hidden="true"></span>
-                    <h3 class="px-4 pt-8 text-center text-base leading-snug font-semibold text-balance text-white sm:text-lg">{{ industry.title }}</h3>
+                    <h3 class="px-4 pt-8 text-center text-base leading-snug font-semibold text-balance text-white [text-shadow:0_2px_8px_rgb(0_0_0/0.6)] sm:text-lg">{{ industry.title }}</h3>
                     <span class="absolute inset-x-0 bottom-5 flex justify-center opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true"><span class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0a4670]">Learn More <Icon name="arrow" class="size-4" /></span></span>
                   </router-link>
                 </SwiperSlide>
@@ -655,9 +654,9 @@ onBeforeUnmount(() => {
 .hero-fade-enter-active, .hero-fade-leave-active { transition: opacity .35s ease; }
 .hero-fade-enter-from, .hero-fade-leave-to { opacity: 0; }
 
-/* ── Banners: the theme blue over the photo ── */
-.theme-overlay { background: linear-gradient(90deg, rgb(10 70 112 / .97) 0%, rgb(11 114 179 / .9) 48%, rgb(25 157 233 / .5) 100%); }
-@media (max-width: 40rem) { .theme-overlay { background: linear-gradient(180deg, rgb(10 70 112 / .93), rgb(11 114 179 / .88)); } }
+/* ── Banners: the theme blue (#05A7E8) over the photo ── */
+.theme-overlay { background: linear-gradient(90deg, rgb(5 167 232 / .97) 0%, rgb(5 167 232 / .9) 48%, rgb(5 167 232 / .5) 100%); }
+@media (max-width: 40rem) { .theme-overlay { background: linear-gradient(180deg, rgb(5 167 232 / .93), rgb(5 167 232 / .88)); } }
 
 /* ── Get in touch: a compact form ── */
 .contact-form :deep(.input) { font-size: 0.8125rem; min-height: 2.5rem; }

@@ -16,7 +16,7 @@
         </nav>
         <span v-if="banner?.eyebrow" class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-[#cfe9fb] mb-4">{{ banner?.eyebrow }}</span>
         <h1 class="text-3xl md:text-[2.75rem] font-semibold leading-[1.15] tracking-tight text-white mb-5 max-w-3xl">Company profile</h1>
-        <p class="text-blue-50 text-sm md:text-base leading-relaxed max-w-lg">Tell us where to reach you and download our profile.</p>
+        <p class="text-blue-50 text-sm md:text-base leading-relaxed max-w-lg">Tell us where to reach you and read our profile, page by page.</p>
       </div>
     </section>
     <!-- ═══════════════ DOWNLOAD FORM ═══════════════ -->
@@ -26,8 +26,9 @@
           <p>Our company profile will be available here soon.</p>
           <RouterLink to="/contact" class="btn-brand mt-5">Ask us for it</RouterLink>
         </div>
-        <FormSuccess v-else-if="done" :reference="done.ref" title="Your download is ready.">
-          <a v-if="done.download" :href="done.download" class="btn-brand mt-4">Download PDF</a>
+        <FormSuccess v-else-if="done" :reference="done.ref" title="Thank you. Our company profile is ready to read.">
+          <FlipBook v-if="profileFile" :url="profileFile" title="Pawil Ventures company profile" class="mt-6" />
+          <p v-else class="mt-4 text-sm text-muted-foreground">Our company profile will be available here shortly.</p>
         </FormSuccess>
         <form v-else class="rounded-2xl bg-card border border-border shadow-sm relative space-y-4 p-6 sm:p-8" @submit.prevent="send">
           <ContactFields :model-value="form" :errors="errors" phone-optional />
@@ -44,16 +45,19 @@
 // COMPANY PROFILE DOWNLOAD.
 import { computed, ref, reactive } from 'vue';
 import { useRoute } from 'vue-router';
-import { useSite, imageSet } from '../composables/useSite.js';
+import { useSite, useApi, imageSet } from '../composables/useSite.js';
 import { usePageSeo } from '../composables/useSeo.js';
 import { useSubmit } from '../composables/useSubmit.js';
 import { dataLayer } from '../composables/useVisitor.js';
+import FlipBook from '../components/FlipBook.vue';
 
 const { data: site } = await useSite();
+const { data: profile } = await useApi('/api/public/downloads/company-profile');
+const profileFile = computed(() => profile.value?.file || '');
 const route = useRoute();
 const banner = computed(() => site.value.banners?.[route.path] || null);
 const crumbs = [['Company profile', '/company-profile']];
-usePageSeo({ title: 'Download Company Profile | Pawil Ventures', description: 'Download the Pawil Ventures Limited company profile.', crumbs, noindex: !site.value.hasProfile });
+usePageSeo({ title: 'Read Company Profile | Pawil Ventures', description: 'Read the Pawil Ventures Limited company profile, page by page.', crumbs, noindex: !site.value.hasProfile });
 const form = reactive({ name: '', phone: '', email: '', consent: false, website: '' });
 const turnstile = ref('');
 const box = ref(null);

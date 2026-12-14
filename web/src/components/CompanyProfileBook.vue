@@ -10,8 +10,7 @@
           <li v-for="point in points" :key="point" class="flex gap-2"><Icon name="check" class="mt-0.5 size-4 shrink-0" :class="light ? 'text-primary' : 'text-brand'" />{{ point }}</li>
         </ul>
         <div class="mt-7 flex flex-wrap gap-3">
-          <a :href="item.file" download class="st-btn" @click="count"><Icon name="download" class="mr-2 size-4" />Download PDF</a>
-          <router-link :to="`/downloads/${item.slug}`" class="st-btn-light min-h-[2.75rem] self-auto px-6" :class="light && 'border border-border'">Open in the reader</router-link>
+          <router-link :to="`/downloads/${item.slug}`" class="st-btn">Read the profile<span class="sr-only">: {{ item.title }}</span></router-link>
         </div>
         <ShareBar class="mt-8 border-t pt-6" :class="light ? 'border-border' : 'border-white/15'" :url="url" :title="item.title" :text="item.excerpt" label="Share the profile" :dark="!light" compact />
       </div>
@@ -33,10 +32,4 @@ const { data } = await useApi('/api/public/downloads/company-profile');
 const item = computed(() => data.value);
 const url = `${useRuntimeConfig().public.siteUrl.replace(/\/$/, '')}/downloads/company-profile`;
 const points = ['Our mission, vision and values', 'The seven services we offer, from civil works to waterproofing', 'Recent projects across Kenya and the partners we work with'];
-let counted = false;
-function count() {
-  if (counted) return;
-  counted = true;
-  fetch('/api/public/downloads/company-profile/count', { method: 'POST', keepalive: true }).catch(() => {});
-}
 </script>

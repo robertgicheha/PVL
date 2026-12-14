@@ -87,6 +87,7 @@ const MODES = {
   text: 'Return ONLY the text for the field: plain text, no quotation marks, no markdown, no explanation.',
   html: 'Return ONLY clean HTML using <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <a>. No <h1>, no markdown, no code fences, no inline styles, no explanation.',
   seo: 'Return ONLY JSON: {"seo_title": string (max 60 chars), "seo_description": string (max 150 chars), "slug": string (kebab-case), "focus_keyword": string, "tags": string (3-6, comma separated), "excerpt": string (max 200 chars)}.',
+  media: 'Return ONLY JSON for a picture or video in the Pawil Ventures portfolio: {"title": string (max 80 chars, a plain name), "caption": string (max 160 chars, shown under the media), "description": string (max 300 chars, explains what it shows and why it matters), "alt": string (max 120 chars, describes what is seen for screen readers and search)}. Use British spelling. Never invent client names, prices or claims.',
   section: 'Create ONE section of a web page as HTML. Use only <div>, <h2>, <h3>, <p>, <ul>, <li>, <a>, <strong>. Style it with Tailwind CSS utility classes that ALL carry the prefix "pbx-" (for example pbx-py-12 pbx-px-6 pbx-mx-auto pbx-max-w-5xl pbx-grid md:pbx-grid-cols-3 pbx-gap-6 pbx-text-3xl pbx-font-semibold pbx-rounded-lg pbx-border). Put classes on <div> wrappers around headings and paragraphs. No images, no scripts, no <section> tag, no markdown. Return ONLY the HTML.',
 };
 
@@ -94,12 +95,12 @@ export async function assist({ mode = 'text', action = 'write', instruction, cur
   const cfg = await getGroup('ai');
   if (!MODES[mode]) throw new HttpError(400, 'Unknown request');
   const system = `You are the writing assistant of Pawil Ventures Limited, a construction, renovation, interior design and waterproofing company in Kitengela, Kenya.\n${MODES[mode]}\nBrand voice: ${cfg.brandVoice}\nNever invent prices, guarantees, awards, statistics, certifications or client names.`;
-  const parts = [mode === 'seo' ? 'Prepare the search engine fields for this content.' : ACTIONS[action] || ACTIONS.write,
+  const parts = [mode === 'seo' ? 'Prepare the search engine fields for this content.' : mode === 'media' ? 'Label and describe this media file for the website.' : ACTIONS[action] || ACTIONS.write,
     context && `About: ${clip(context, 600)}`, tone && `Tone: ${clip(tone, 60)}`, instruction && `Instructions from the writer: ${clip(instruction, 2000)}`,
     current && `Current text:\n${clip(current, 12000)}`].filter(Boolean);
   if (!instruction && !current && !context) throw new HttpError(400, 'Say what you would like written');
   const text = unfence(await complete(cfg, system, parts.join('\n\n'), mode === 'text' ? 1200 : 4000, engine));
-  if (mode === 'seo') return readJson(text);
+  if (mode === 'seo' || mode === 'media') return readJson(text);
   return mode === 'text' ? { text: text.replace(/^"([\s\S]*)"$/, '$1') } : { html: cleanBuilderHtml(text) };
 }
 

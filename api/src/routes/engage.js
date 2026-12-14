@@ -7,7 +7,7 @@ import { clip, HttpError } from '../lib/util.js';
 import { validClickSignature } from '../services/campaigns.js';
 import { logActivity, unsubscribeContact } from '../services/crm.js';
 import { handleWhatsAppInbound, handleWhatsAppStatus, startWebChat, webChatPoll, webChatSend } from '../services/conversations.js';
-import { verifyTurnstile } from '../services/integrations.js';
+import { verifyCaptcha } from '../services/integrations.js';
 import { alertTeam } from '../services/notify.js';
 import { getGroup } from '../services/runtime.js';
 import { parseWebhook, validSignature } from '../services/whatsapp.js';
@@ -81,7 +81,7 @@ const chatOn = async () => {
 router.post('/chat/start', chatLimit, async (req, res) => {
   await chatOn();
   if (req.body.website) return res.json({ visitor: 'x'.repeat(32), messages: [] }); // honeypot
-  await verifyTurnstile(req.body.turnstile, req.ip);
+  await verifyCaptcha(req.body.turnstile, req.ip);
   const message = clip(req.body.message, 1000);
   if (message.length < 2) throw new HttpError(400, 'Type a message first');
   const { visitor } = await startWebChat({ name: clip(req.body.name, 80), email: req.body.email, message });

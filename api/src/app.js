@@ -29,7 +29,16 @@ app.get(/^\/uploads\/(.+)-(1920|2560)\.webp$/, (req, res, next) => {
   res.set('Cache-Control', 'public, max-age=86400'); // a day, so a sharper copy added later is picked up
   res.sendFile(file(best));
 });
-app.use('/uploads', express.static(config.uploadDir, { maxAge: '30d', immutable: true, fallthrough: false }));
+app.use('/uploads', express.static(config.uploadDir, {
+  maxAge: '30d',
+  immutable: true,
+  fallthrough: false,
+  setHeaders(res, filePath) {
+    // Documents are meant to be read on the page. Served inline, never as an attachment, so a shared link opens the
+    // reader rather than dropping a file into the visitor's downloads folder.
+    if (/\.pdf$/i.test(filePath)) res.set('Content-Disposition', 'inline');
+  },
+}));
 
 app.get('/api/health', async (req, res) => {
   try {

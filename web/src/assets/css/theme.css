@@ -89,8 +89,8 @@ h2[id] { scroll-margin-top: 6rem; }
 .pill-btn { background: #fff; color: var(--color-navy-900); }
 .pill-btn:hover { background: var(--color-brand-100); }
 
-/* Theme-blue overlay of the banners (also used by designs made from them). */
-.theme-overlay { background: linear-gradient(90deg, color-mix(in srgb, var(--color-navy-900) 97%, transparent) 0%, color-mix(in srgb, var(--color-brand-700) 90%, transparent) 48%, color-mix(in srgb, var(--color-brand-500) 50%, transparent) 100%); }
+/* Theme-blue (#05A7E8) overlay of the banners (also used by designs made from them). */
+.theme-overlay { background: linear-gradient(90deg, color-mix(in srgb, var(--color-brand-500) 97%, transparent) 0%, color-mix(in srgb, var(--color-brand-500) 90%, transparent) 48%, color-mix(in srgb, var(--color-brand-500) 50%, transparent) 100%); }
 
 /* ═══ Screen sizes on the public website (the dashboard keeps its own layout) ═══
    Phone (under 640px): one item per row, everything aligned to the left, phone-sized type.

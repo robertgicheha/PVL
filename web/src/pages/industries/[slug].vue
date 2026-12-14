@@ -1,65 +1,52 @@
 <template>
-  <div>
-    <!-- ═══════════════ PAGE HERO ═══════════════ -->
-    <section class="st-hero relative isolate overflow-hidden">
-      <img v-if="industry.image" :src="industry.image" :srcset="imageSet(industry.image)" sizes="100vw" :alt="industry.image_alt || industry.title || ''" width="1280" height="720" fetchpriority="high" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover" />
-      <div class="st-shade absolute inset-0 -z-10" aria-hidden="true"></div>
-      <div class="mx-auto w-full max-w-6xl px-6 flex min-h-[22rem] flex-col justify-center py-14 lg:min-h-[26rem]">
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-blue-100">
-          <ol class="flex flex-wrap gap-2">
-            <li><router-link to="/" class="hover:underline underline-offset-2">Home</router-link> /</li>
-            <li v-for="([name, to], i) in crumbs" :key="to">
-              <router-link v-if="i < crumbs.length - 1" :to="to" class="hover:underline underline-offset-2">{{ name }} /</router-link>
-              <span v-else aria-current="page" class="font-semibold text-white">{{ name }}</span>
-            </li>
-          </ol>
-        </nav>
-        <span class="inline-flex text-[11px] font-bold tracking-[0.12em] uppercase text-[#cfe9fb] mb-4">Industries we serve</span>
-        <h1 class="text-3xl md:text-[2.75rem] font-semibold leading-[1.15] tracking-tight text-white mb-5 max-w-3xl">{{ industry.title }}</h1>
-        <p class="text-blue-50 text-sm md:text-base leading-relaxed max-w-lg">{{ industry.excerpt }}</p>
-        <router-link to="/get-a-quote" class="inline-flex items-center justify-center gap-2 st-btn transition-all disabled:opacity-50 mt-8">Get a free quote <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></router-link>
-      </div>
-    </section>
-    <!-- ═══════════════ ABOUT THIS INDUSTRY ═══════════════ -->
-    <section class="py-16 md:py-24 st-light">
-      <div class="container mx-auto px-6 max-w-3xl">
-        <article class="prose-pv" v-html="industry.body"></article>
-      </div>
-    </section>
-    <!-- ═══════════════ OTHER INDUSTRIES ═══════════════ -->
-    <section v-if="industry.others.length" class="py-16 md:py-24 bg-muted/40">
-      <div class="container mx-auto px-6 max-w-6xl">
-        <div class="flex flex-wrap items-end justify-between gap-6 mb-10">
-          <div>
-            <p class="text-primary text-xs font-semibold tracking-widest uppercase mb-3">More industries</p>
-            <h2 class="text-2xl md:text-3xl font-bold text-foreground leading-tight tracking-tight">Other work we do</h2>
-          </div>
-          <router-link to="/industries" class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline underline-offset-4 shrink-0">View all <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></router-link>
+  <div class="st-page">
+    <!-- ═══════════════ HERO: the About-page treatment ═══════════════ -->
+    <AboutHero
+      :title="industry.title"
+      :excerpt="industry.excerpt"
+      :image="industry.image"
+      :image-alt="industry.image_alt || ''"
+      :crumbs="crumbs"
+      eyebrow="Industries we serve"
+      :button="{ label: 'Get a free quote', to: '/get-a-quote' }"
+      :overlap="false"
+    />
+
+    <!-- ═══════════════ ABOUT THIS INDUSTRY (About-page text layout) ═══════════════ -->
+    <AboutText :page="industry" heading="About this industry" :image="photo(3).image" :image-alt="photo(3).alt" tone="white" />
+
+    <!-- ═══════════════ OTHER INDUSTRIES (About-page project cards) ═══════════════ -->
+    <section v-if="industry.others.length" class="st-navy">
+      <div class="mx-auto w-full max-w-6xl px-6 py-14 md:py-16">
+        <div class="flex flex-wrap items-center gap-x-10 gap-y-3">
+          <h2 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Other industries</h2>
+          <p class="max-w-lg grow basis-72 text-xs leading-relaxed text-blue-100">Every sector has its own rules, budgets and ways of using a building. See where else we work.</p>
+          <router-link to="/industries" class="inline-flex items-center gap-2 text-xs font-bold text-white hover:underline">View all industries <Icon name="arrow" class="size-4" /></router-link>
         </div>
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <router-link v-for="i in industry.others" :key="i.slug" :to="`/industries/${i.slug}`" class="group block rounded-2xl bg-card border border-border shadow-sm overflow-hidden hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-            <div class="aspect-[4/3] bg-muted overflow-hidden">
-              <img v-if="i.image" :src="i.image" :srcset="imageSet(i.image)" sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw" :alt="i.image_alt || ''" width="640" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div class="p-5">
-                <h3 class="text-base font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">{{ i.title }}</h3>
-                <p class="text-muted-foreground text-sm leading-relaxed line-clamp-3">{{ i.excerpt }}</p>
-            </div>
-          </router-link>
-        </div>
+        <ul class="mt-9 grid gap-6 md:grid-cols-3">
+          <li v-for="i in industry.others" :key="i.slug">
+            <router-link :to="`/industries/${i.slug}`" class="st-card group flex h-full flex-col">
+              <div class="aspect-[16/10] overflow-hidden">
+                <img v-if="i.image" :src="i.image" :srcset="imageSet(i.image)" sizes="(min-width: 768px) 360px, 100vw" :alt="i.image_alt || i.title" width="640" height="400" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              </div>
+              <div class="flex grow items-end justify-between gap-4 p-5">
+                <span class="min-w-0">
+                  <span class="block text-base font-semibold leading-snug text-white line-clamp-2">{{ i.title }}</span>
+                  <span class="mt-2 block text-xs leading-relaxed text-blue-100 line-clamp-2">{{ i.excerpt }}</span>
+                </span>
+                <span class="grid size-9 shrink-0 place-items-center rounded-full border border-white/70 text-white"><Icon name="arrow" class="size-4" /></span>
+              </div>
+            </router-link>
+          </li>
+        </ul>
       </div>
     </section>
-    <!-- ═══════════════ FINAL CTA ═══════════════ -->
-    <section class="border-t border-border bg-muted/50">
-      <div class="text-center px-6 py-12">
-        <h2 class="text-2xl font-bold text-foreground leading-tight tracking-tight mb-2">Ready to talk about your project?</h2>
-        <p class="text-sm text-muted-foreground leading-relaxed mb-6 max-w-xl mx-auto">Tell us what you want to build, repair or protect.</p>
-        <div class="flex flex-wrap items-center justify-center gap-4">
-          <router-link to="/get-a-quote" class="inline-flex items-center justify-center gap-2 px-7 py-3 bg-primary text-white text-sm font-semibold rounded-md hover:bg-primary-hover transition-all disabled:opacity-50">Get a Quote <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></router-link>
-          <a :href="whatsappLink(site.whatsapp, 'Hello Pawil Ventures, I would like to discuss a project.')" target="_blank" rel="noopener" class="inline-flex items-center px-7 py-3 border border-primary text-primary text-sm font-semibold rounded-md hover:bg-primary hover:text-white transition-all">WhatsApp us</a>
-        </div>
-      </div>
-    </section>
+
+    <!-- ═══════════════ FIGURES ═══════════════ -->
+    <AboutFigures />
+
+    <!-- ═══════════════ CALL TO ACTION ═══════════════ -->
+    <AboutCta title="Planning something in this sector?" text="Tell us what you want to build, repair or protect." />
 
     <!-- ═══════════════ COMPANY PROFILE: TURN THE PAGES, DOWNLOAD OR SHARE ═══════════════ -->
     <CompanyProfileBook heading="Our company profile, page by page" light />
@@ -67,16 +54,20 @@
 </template>
 
 <script setup lang="ts">
-// ONE INDUSTRY. The words and photo come from Dashboard > Industries.
-import { computed } from 'vue';
+// ONE INDUSTRY. The words and photo come from Dashboard > Industries, laid out like the About page.
 import { useRoute } from 'vue-router';
-import { useContent, useSite, whatsappLink, imageSet } from '../../composables/useSite.js';
+import { useContent } from '../../composables/useSite.js';
+import { usePagePhotos } from '../../composables/usePagePhotos.js';
 import { usePageSeo } from '../../composables/useSeo.js';
+import AboutHero from '../../components/about/AboutHero.vue';
+import AboutText from '../../components/about/AboutText.vue';
+import AboutFigures from '../../components/about/AboutFigures.vue';
+import AboutCta from '../../components/about/AboutCta.vue';
+import CompanyProfileBook from '../../components/CompanyProfileBook.vue';
 
 const route = useRoute();
 const industry = await useContent(`/api/public/industries/${encodeURIComponent(String(route.params.slug))}`);
-const { data: site } = await useSite();
-const banner = computed(() => null);
+const { photo } = await usePagePhotos();
 const crumbs = [['Industries', '/industries'], [industry.value.title, route.path]];
 usePageSeo({
   title: industry.value.seo_title || `${industry.value.title} Construction | Pawil Ventures`,
