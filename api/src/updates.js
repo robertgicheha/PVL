@@ -15,7 +15,7 @@ async function storeFile(name) {
   await copyFile(path.join(SEED, name), path.join(config.uploadDir, 'files', target));
   return `/uploads/files/${target}`;
 }
-const storeImage = async (name, alt, large = false) => (await saveImageBuffer(await readFile(path.join(SEED, name)), name, alt, null, { large })).url;
+const storeImage = async (name, alt, large = false) => (await saveImageBuffer(path.join(SEED, name), name, alt, null, { large })).url;
 
 // A video already converted (WebM, and an MP4 copy and poster when they exist), so the server does not spend minutes
 // encoding it at start-up. The MP4 and poster are optional: a WebM alone still plays in modern browsers.
@@ -31,7 +31,7 @@ async function storeVideo(name, alt) {
   for (const [from, to] of copies) await copyFile(path.join(SEED, from), path.join(config.uploadDir, 'media', to));
   const row = { filename: `${base}.webm`, url: `/uploads/media/${base}.webm`, alt, mime: 'video/webm', kind: 'video', status: 'ready',
     poster: hasPoster ? `/uploads/media/${base}-poster.webp` : '', fallback: hasMp4 ? `/uploads/media/${base}.mp4` : '',
-    size: (await readFile(path.join(SEED, `${name}.webm`))).length };
+    size: (await stat(path.join(SEED, `${name}.webm`))).size };
   await insert('media', row);
   return row.url;
 }
@@ -165,14 +165,12 @@ const UPDATES = [
     // The Homelux lifestyle shop renders (elevations, ceiling, plan and a short video), added to the existing project.
     const project = await one("SELECT id, gallery, video FROM projects WHERE slug = 'homelux-lifestyle-shop-fit-out-nairobi'");
     if (!project || project.video) return;
-    const [front, frontMain, side, far, ceiling, planImg] = await Promise.all([
-      storeImage('homelux-front.webp', 'Homelux lifestyle shop fit-out: front render'),
-      storeImage('homelux-front-main.webp', 'Homelux lifestyle shop fit-out: main shopfront render'),
-      storeImage('homelux-side-front.webp', 'Homelux lifestyle shop fit-out: side and front view render'),
-      storeImage('homelux-farview-front.webp', 'Homelux lifestyle shop fit-out: distant front view render'),
-      storeImage('homelux-ceiling.webp', 'Homelux lifestyle shop fit-out: ceiling design render'),
-      storeImage('homelux-plan.webp', 'Homelux lifestyle shop fit-out: floor plan', true),
-    ]);
+    const front = await storeImage('homelux-front.webp', 'Homelux lifestyle shop fit-out: front render');
+    const frontMain = await storeImage('homelux-front-main.webp', 'Homelux lifestyle shop fit-out: main shopfront render');
+    const side = await storeImage('homelux-side-front.webp', 'Homelux lifestyle shop fit-out: side and front view render');
+    const far = await storeImage('homelux-farview-front.webp', 'Homelux lifestyle shop fit-out: distant front view render');
+    const ceiling = await storeImage('homelux-ceiling.webp', 'Homelux lifestyle shop fit-out: ceiling design render');
+    const planImg = await storeImage('homelux-plan.webp', 'Homelux lifestyle shop fit-out: floor plan', true);
     const video = await storeVideo('homelux-vid', 'Walk-through of the Homelux lifestyle shop fit-out');
     const old = typeof project.gallery === 'string' ? JSON.parse(project.gallery || '[]') : project.gallery || [];
     const gallery = [frontMain, side, far, ceiling, ...old.filter((u) => u !== front && u !== frontMain)];

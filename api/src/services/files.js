@@ -9,6 +9,9 @@ import { config } from '../config.js';
 import { insert, one, query, update } from '../db.js';
 import { clip, HttpError, slugify, token } from '../lib/util.js';
 
+sharp.cache(false);
+sharp.concurrency(1);
+
 const MEDIA = () => path.join(config.uploadDir, 'media');
 const FILES = () => path.join(config.uploadDir, 'files');
 export const INCOMING = () => path.join(config.uploadDir, '.incoming');
@@ -50,17 +53,17 @@ const baseName = (name) => `${slugify(path.parse(name || 'file').name).slice(0, 
 
 /** WebP at 640, 1280, 1920 and 2560 wide, so photos stay sharp on wide and high-density screens (and 2400 when
  *  `large`, for floor plans). Sizes wider than the original are not made: a picture is never enlarged. */
-export async function saveImageBuffer(buffer, name, alt, userId, { large = false } = {}) {
+export async function saveImageBuffer(source, name, alt, userId, { large = false } = {}) {
   const base = baseName(name);
   await mkdir(MEDIA(), { recursive: true });
   let size = 0;
   try {
-    const original = (await sharp(buffer, { limitInputPixels: 80e6 }).rotate().metadata()).width || 0;
+    const original = (await sharp(source, { limitInputPixels: 80e6, sequentialRead: true }).rotate().metadata()).width || 0;
     const widths = [640, 1280, ...[1920, 2560].filter((w) => original > 1280 && (w === 1920 || original >= w)), ...(large ? [2400] : [])];
     for (const width of widths) {
-      const output = await sharp(buffer, { limitInputPixels: 80e6 }).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: width > 1280 ? 82 : 78 }).toBuffer();
-      await writeFile(path.join(MEDIA(), `${base}-${width}.webp`), output);
-      if (width === 1280) size = output.length;
+      const file = path.join(MEDIA(), `${base}-${width}.webp`);
+      await sharp(source, { limitInputPixels: 80e6, sequentialRead: true }).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: width > 1280 ? 82 : 78 }).toFile(file);
+      if (width === 1280) size = (await stat(file)).size;
     }
   } catch { throw new HttpError(400, 'That file is not a supported image'); }
   const url = `/uploads/media/${base}-1280.webp`;
@@ -76,7 +79,7 @@ export async function saveUpload(file, { alt, userId, large = false } = {}) {
     const label = clip(alt, 300) || path.parse(file.originalname).name.replace(/[-_]+/g, ' ');
     if (kind === 'image') {
       if (file.size > 40e6) throw new HttpError(400, 'Pictures can be up to 40 MB');
-      return await saveImageBuffer(await readFile(file.path), file.originalname, label, userId, { large });
+      return await saveImageBuffer(file.path, file.originalname, label, userId, { large });
     }
     const base = baseName(file.originalname);
     if (kind === 'video') {
