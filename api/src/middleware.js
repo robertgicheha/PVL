@@ -4,6 +4,8 @@ import { config } from './config.js';
 import { insert, one, query } from './db.js';
 import { HttpError } from './lib/util.js';
 
+const allowedOrigins = new Set([config.siteUrl, process.env.DASHBOARD_URL].filter(Boolean).map((u) => new URL(u).origin));
+
 export const limiter = (limit, minutes) => rateLimit({
   windowMs: minutes * 60000,
   limit,
@@ -31,7 +33,7 @@ export async function blockIps(req, res, next) {
 export function sameOrigin(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
-  if (req.get('x-requested-with') !== 'pawil' || (origin && origin !== new URL(config.siteUrl).origin)) {
+  if (req.get('x-requested-with') !== 'pawil' || (origin && !allowedOrigins.has(origin))) {
     return next(new HttpError(403, 'Request rejected'));
   }
   next();

@@ -15,7 +15,23 @@ import publicRoutes from './routes/public.js';
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', config.trustProxy);
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+const allowedOrigins = new Set([config.siteUrl, process.env.DASHBOARD_URL].filter(Boolean).map((u) => new URL(u).origin));
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  if (origin && allowedOrigins.has(origin)) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Vary', 'Origin');
+    res.set('Access-Control-Allow-Credentials', 'true');
+    res.set('Access-Control-Allow-Headers', 'Content-Type, x-requested-with');
+    res.set('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+
 
 // Photos older than the 1920 and 2560 sizes: a request for a size that was never made gets the largest one there is
 // (2400, then 1920, then 1280), so the page's list of sizes works for every photo.

@@ -3,6 +3,10 @@
 import { ofetch } from 'ofetch';
 import { effectScope, ref, watch } from 'vue';
 
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const apiUrl = (url) => (typeof url === 'string' && API_BASE && url.startsWith('/api')) ? `${API_BASE}${url}` : url;
+export const assetUrl = (u) => (typeof u === 'string' && API_BASE && u.startsWith('/uploads/')) ? `${API_BASE}${u}` : u;
+
 // Data the web server put in the page (serve/server.js, <script id="pv-data">): the first request for each address
 // is answered from it without a round trip. Each answer is used once, so later visits to the page load fresh data.
 const preloaded = (() => {
@@ -12,12 +16,17 @@ const preloaded = (() => {
 const plain = (options) => (!options.method || String(options.method).toUpperCase() === 'GET')
   && !Object.values(options.query || options.params || {}).some((v) => v !== undefined && v !== null && v !== '');
 export const $fetch = Object.assign((url, options = {}) => {
-  if (typeof url === 'string' && url in preloaded && plain(options)) {
-    const value = preloaded[url];
-    delete preloaded[url];
-    return Promise.resolve(value);
+  if (typeof url === 'string' && plain(options)) {
+    const key = url in preloaded ? url : (url.startsWith('/api') ? url : null);
+    if (key && key in preloaded) {
+      const value = preloaded[key];
+      delete preloaded[key];
+      return Promise.resolve(value);
+    }
   }
-  return ofetch(url, options);
+  const target = apiUrl(url);
+  const headers = { 'x-requested-with': 'pawil', ...(options.headers || {}) };
+  return ofetch(target, { credentials: 'include', ...options, headers });
 }, { raw: ofetch.raw, native: ofetch.native, create: ofetch.create });
 
 const states = {};
@@ -47,7 +56,7 @@ export function useCookie(name, { maxAge, sameSite = 'lax' } = {}) {
   return value;
 }
 
-export const useRuntimeConfig = () => ({ public: { siteUrl: import.meta.env.VITE_SITE_URL || location.origin } });
+export const useRuntimeConfig = () => ({ public: { siteUrl: import.meta.env.VITE_SITE_URL || location.origin, apiUrl: API_BASE } });
 
 /** An error with an HTTP status. The app shows the 404 or error page when one is thrown while a page loads. */
 export function createError({ statusCode = 500, statusMessage = '' } = {}) {

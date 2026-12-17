@@ -69,8 +69,9 @@ export function readCodes(user) {
   try { return JSON.parse(user.recovery_codes || '[]'); } catch { return []; }
 }
 
+const crossSite = config.production && config.siteUrl && !/localhost|127\.0\.0\.1/.test(config.siteUrl);
 const cookie = (maxAge, path) => ({
-  httpOnly: true, secure: config.production, sameSite: 'strict', path, maxAge,
+  httpOnly: true, secure: config.production, sameSite: crossSite ? 'none' : 'lax', path, maxAge,
 });
 
 // "Remember me": a remembered sign-in keeps its cookies after the browser closes, for the number of days in the

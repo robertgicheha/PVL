@@ -1,3 +1,4 @@
+import { API_BASE } from './nuxt-compat.js';
 import { toast } from './useToast.js';
 export const useAdminUser = () => useState('admin-user', () => null);
 
@@ -29,7 +30,8 @@ export async function adminFetch(url, { silent, ...options } = {}) {
 export async function adminDownload(url) {
   try {
     await request('/api/auth/me', {});
-    const response = await fetch(url, { credentials: 'same-origin' });
+    const href = typeof url === 'string' && API_BASE && url.startsWith('/api') ? `${API_BASE}${url}` : url;
+    const response = await fetch(href, { credentials: 'include' });
     if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || 'The file could not be downloaded');
     const name = /filename="?([^";]+)"?/i.exec(response.headers.get('content-disposition') || '')?.[1] || url.split('?')[0].split('/').pop();
     saveFile(await response.blob(), decodeURIComponent(name));
