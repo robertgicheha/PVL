@@ -77,12 +77,12 @@
 // INDUSTRIES PAGE. About-page layout. Words: Dashboard > Pages > Industries. Industries: Dashboard > Industries we serve.
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, imageSet } from '../../composables/useSite.js';
+import { useContent, usePage, imageSet } from '../../composables/useSite.js';
 import { usePageSeo } from '../../composables/useSeo.js';
 import { usePagePhotos } from '../../composables/usePagePhotos.js';
 
 const route = useRoute();
-const page = await useContent('/api/public/pages/industries');
+const page = await usePage('industries', { title: 'Industries we serve' });
 const items = await useContent('/api/public/industries');
 const { photo, pictured } = await usePagePhotos();
 const crumbs = [[page.value.title, route.path]];

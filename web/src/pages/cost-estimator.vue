@@ -89,14 +89,14 @@
 // COST ESTIMATOR. About-page layout. Words: Dashboard > Pages > Cost estimator. Rates: Dashboard > Settings.
 import { computed, ref, reactive, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { useApi, useContent, money } from '../composables/useSite.js';
+import { useApi, useContent, usePage, money } from '../composables/useSite.js';
 import { usePageSeo } from '../composables/useSeo.js';
 import { useSubmit } from '../composables/useSubmit.js';
 import { dataLayer } from '../composables/useVisitor.js';
 import { usePagePhotos } from '../composables/usePagePhotos.js';
 
 const route = useRoute();
-const page = await useContent('/api/public/pages/cost-estimator');
+const page = await usePage('cost-estimator', { title: 'Construction cost estimator' });
 const options = await useApi('/api/estimator');
 const blocks = await useContent('/api/public/blocks');
 const posts = await useApi('/api/public/posts', { query: { category: 'Costs & Budgeting' } });

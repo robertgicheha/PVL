@@ -145,13 +145,13 @@
 // ABOUT PAGE. Edit the sections in the template above. Shared colours and buttons: assets/css/stratech.css.
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, useSite, whatsappLink, imageSet } from '../composables/useSite.js';
+import { useContent, usePage, useSite, whatsappLink, imageSet } from '../composables/useSite.js';
 import { usePageSeo } from '../composables/useSeo.js';
 import CompanyProfileBook from '../components/CompanyProfileBook.vue';
 
 const { data: site } = await useSite();
 const route = useRoute();
-const page = await useContent('/api/public/pages/about');
+const page = await usePage('about', { title: 'About us' });
 const blocks = await useContent('/api/public/blocks');
 const projects = await useContent('/api/public/projects');
 const crumbs = [[page.value.title, route.path]];

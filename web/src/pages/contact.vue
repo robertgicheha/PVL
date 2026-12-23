@@ -57,13 +57,13 @@
 // CONTACT PAGE. About-page layout. Address, phone and hours: Dashboard > Settings. Words: Dashboard > Pages > Contact.
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, useSite, whatsappLink } from '../composables/useSite.js';
+import { usePage, useSite, whatsappLink } from '../composables/useSite.js';
 import { usePageSeo } from '../composables/useSeo.js';
 import { usePagePhotos } from '../composables/usePagePhotos.js';
 
 const { data: site } = await useSite();
 const route = useRoute();
-const page = await useContent('/api/public/pages/contact');
+const page = await usePage('contact', { title: 'Contact us' });
 const { photo } = await usePagePhotos();
 const mode = ref('contact');
 const modes = [['contact', 'Send a message'], ['callback', 'Request a callback']];

@@ -69,13 +69,13 @@
 // TESTIMONIALS PAGE. About-page layout. Words: Dashboard > Pages > Testimonials. Reviews: Dashboard > Testimonials.
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, useSite, imageSet } from '../composables/useSite.js';
+import { useContent, usePage, useSite, imageSet } from '../composables/useSite.js';
 import { usePageSeo } from '../composables/useSeo.js';
 import { usePagePhotos } from '../composables/usePagePhotos.js';
 
 const { data: site } = await useSite();
 const route = useRoute();
-const page = await useContent('/api/public/pages/testimonials');
+const page = await usePage('testimonials', { title: 'What our clients say' });
 const items = await useContent('/api/public/testimonials');
 const blocks = await useContent('/api/public/blocks');
 const { photo } = await usePagePhotos();

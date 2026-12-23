@@ -90,7 +90,7 @@
 // SITE VISIT BOOKING. About-page layout. Words: Dashboard > Pages > Book a visit. Times: Dashboard > Settings.
 import { computed, ref, reactive, watch, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, useSite } from '../composables/useSite.js';
+import { useContent, usePage, useSite } from '../composables/useSite.js';
 import { usePageSeo } from '../composables/useSeo.js';
 import { useSubmit } from '../composables/useSubmit.js';
 import { dataLayer } from '../composables/useVisitor.js';
@@ -100,7 +100,7 @@ import { usePagePhotos } from '../composables/usePagePhotos.js';
 
 const { data: site } = await useSite();
 const route = useRoute();
-const page = await useContent('/api/public/pages/book-a-visit');
+const page = await usePage('book-a-visit', { title: 'Book a site visit' });
 const blocks = await useContent('/api/public/blocks');
 const { photo } = await usePagePhotos();
 const crumbs = [['Book a visit', route.path]];

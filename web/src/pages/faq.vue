@@ -69,13 +69,13 @@
 // FAQ PAGE. About-page layout. Questions: Dashboard > FAQs. Words around them: Dashboard > Pages > FAQs.
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, useSite } from '../composables/useSite.js';
+import { useContent, usePage, useSite } from '../composables/useSite.js';
 import { usePageSeo, faqSchema } from '../composables/useSeo.js';
 import { usePagePhotos } from '../composables/usePagePhotos.js';
 
 const { data: site } = await useSite();
 const route = useRoute();
-const page = await useContent('/api/public/pages/faq');
+const page = await usePage('faq', { title: 'Frequently asked questions' });
 const faqs = await useContent('/api/public/faqs');
 const blocks = await useContent('/api/public/blocks');
 const { photo } = await usePagePhotos();

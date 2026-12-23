@@ -45,7 +45,7 @@
 // DOWNLOADS: documents uploaded in Dashboard > Content > Downloads. Same layout as the About page.
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { useContent, imageSet } from '../../composables/useSite.js';
+import { useContent, usePage, imageSet } from '../../composables/useSite.js';
 import { usePagePhotos } from '../../composables/usePagePhotos.js';
 import { usePageSeo } from '../../composables/useSeo.js';
 import ShareBar from '../../components/ShareBar.vue';
@@ -55,7 +55,7 @@ import { useRuntimeConfig } from '../../composables/nuxt-compat.js';
 const base = useRuntimeConfig().public.siteUrl.replace(/\/$/, '');
 
 const route = useRoute();
-const page = await useContent('/api/public/pages/downloads');
+const page = await usePage('downloads', { title: 'Downloads' });
 const { photo } = await usePagePhotos();
 const crumbs = [[page.value.title, route.path]];
 const list = await useContent('/api/public/downloads');

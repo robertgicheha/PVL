@@ -214,6 +214,18 @@ const UPDATES = [
     }
   }],
 
+  ['menu-without-estimator-sitemap-book-a-visit-2026-12', async () => {
+    // The Resources menu keeps the pages clients use most; the others stay reachable from the rest of the site.
+    const nav = await getSetting('navigation', null);
+    const resources = nav?.header?.find((h) => h.kind === 'menu' && /resources/i.test(h.label));
+    if (!resources) return;
+    const drop = ['/cost-estimator', '/sitemap', '/book-a-visit'];
+    const kept = resources.children.filter((c) => !drop.includes(c.to));
+    if (kept.length === resources.children.length) return;
+    resources.children = kept;
+    await setSetting('navigation', nav);
+  }],
+
   ['visitors-from-consent-log-2026-12', async () => {
     // Cookie answers recorded before the audience module: one visitor profile each, from their latest answer.
     const rows = await query('SELECT * FROM consent_log ORDER BY id');

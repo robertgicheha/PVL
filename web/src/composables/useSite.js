@@ -25,6 +25,12 @@ export async function useContent(path, options) {
   return data;
 }
 
+/** A page's words from the CMS. A missing or unpublished page falls back to the given details instead of a 404. */
+export async function usePage(slug, fallback = {}) {
+  const { data } = await useApi(`/api/public/pages/${slug}`);
+  return computed(() => ({ ...fallback, ...(data.value || {}) }));
+}
+
 /** Business details, services and locations shared by every page. Loaded once, before the app starts. */
 const siteState = { data: ref(null), at: 0 };
 /** The same details for the app shell, which cannot wait: main.js loads them before the app starts. */
@@ -73,7 +79,6 @@ export const imageSet = (src) => {
   const u = assetUrl(src);
   return [640, 1280, 1920, 2560].map((w) => `${u.replace('-1280.webp', `-${w}.webp`)} ${w}w`).join(', ');
 };
-export { assetUrl };
 
 export const formatDate = (value) => (value
   ? new Intl.DateTimeFormat('en-KE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi' })
