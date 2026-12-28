@@ -1,6 +1,7 @@
 <script setup>
 useSeoMeta({ title: 'Sign in | Pawil Ventures', robots: 'noindex, nofollow' });
 // The form always starts empty: nothing typed here is kept on the device. "Remember me" only keeps the session.
+const route = useRoute();
 const form = reactive({ email: '', password: '', remember: false });
 // Read-only until a field is focused, so the browser does not fill in saved details when the page opens.
 const locked = ref(true);
@@ -22,7 +23,9 @@ async function verify() {
   useAdminUser().value = result.user;
   form.password = '';
   if (result.recoveryLeft !== undefined) window.alert(`Signed in with a recovery code. ${result.recoveryLeft} left. Make new codes under My profile.`);
-  await navigateTo(result.user.role === 'editor' ? '/editor' : '/admin');
+  const next = String(route.query.next || '');
+  const destination = next.startsWith('/admin/') && !next.includes('//') ? next : (result.user.role === 'editor' ? '/editor' : '/admin');
+  await navigateTo(destination);
 }
 </script>
 

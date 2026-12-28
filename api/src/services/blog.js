@@ -8,8 +8,9 @@ import { HttpError, cleanHtml, clip, slugify, sqlDate } from '../lib/util.js';
 import { SCHEDULE_DEFAULTS, addInternalLinks, computeSlots, internalLinkCount, seoTitle, wordCount } from '../lib/blogSchedule.js';
 import { aiConfigured, writeArticle } from './ai.js';
 import { designImage, importImage, searchImages } from './images.js';
-import { alertTeam } from './notify.js';
+import { alertReview, alertTeam } from './notify.js';
 import { alert } from './alerts.js';
+import { reviewLink } from './review.js';
 
 export async function getSchedule() {
   const stored = (await getSetting('blog_schedule', {})) || {};
@@ -24,7 +25,7 @@ export async function saveSchedule(input) {
   const next = {
     ...current,
     enabled: Boolean(input.enabled),
-    mode: input.mode === 'review' ? 'review' : 'auto',
+    mode: input.mode === undefined ? current.mode : input.mode === 'review' ? 'review' : 'auto',
     startDate: /^\d{4}-\d{2}-\d{2}$/.test(input.startDate || '') ? input.startDate : current.startDate,
     months: Math.min(36, Math.max(1, Number(input.months) || 12)),
     weeks: ints(input.weeks, 1, 4),
@@ -159,8 +160,9 @@ export async function prepareRow(rowId, { force = false, approve = false } = {})
     }
     const body = await finishArticle(html, row);
     row = await pictureFor(row, row.image_mode || schedule.imageMode || 'design');
-    const publishAt = new Date(Math.max(new Date(row.slot_at || Date.now()).getTime(), force ? Date.now() : 0));
-    const status = schedule.mode === 'review' && !force && !approve ? 'draft' : 'published';
+    const status = !force && !approve && schedule.mode === 'review' ? 'draft' : 'published';
+    const publishAt = status === 'draft' ? new Date()
+      : new Date(Math.max(new Date(row.slot_at || Date.now()).getTime(), force ? Date.now() : 0));
     const postId = await insert('posts', {
       slug: await uniqueSlug(row.slug), title: clip(row.title, 250), excerpt: clip(row.description, 400), body,
       image: row.image || null, image_alt: row.image ? (row.image_alt || `${row.title} - Pawil Ventures`) : null,
@@ -169,14 +171,27 @@ export async function prepareRow(rowId, { force = false, approve = false } = {})
       seo_title: seoTitle(row.title), seo_description: clip(row.description, 155),
     });
     await update('blog_plan', row.id, { status: 'ready', post_id: postId, error: null, body: row.body });
-    const when = publishAt.toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' });
-    await alertTeam(`Blog ${status === 'published' ? 'scheduled' : 'needs approval'}: ${row.title}`,
-      `${status === 'published' ? `Goes live ${when} (EAT).` : `Saved as a draft for ${when} (EAT). Approve it in Dashboard > Blog scheduler.`}\n${config.siteUrl}/admin/content/posts/${postId}`);
-    await alert('blog_scheduled', {
-      title: status === 'published' ? `Blog post scheduled: ${row.title}` : `Blog post needs approval: ${row.title}`,
-      body: status === 'published' ? `Written by the blog scheduler. Goes live ${when} (EAT).` : `Saved as a draft for ${when} (EAT). Approve it in the blog scheduler.`,
-      link: `/admin/content/posts/${postId}`, meta: { Article: row.title, 'Goes live': `${when} (EAT)`, Status: status === 'published' ? 'Scheduled' : 'Draft, waiting for approval' },
-    });
+    const when = new Date(row.slot_at || publishAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' });
+    if (status === 'draft') {
+      await alertReview({
+        title: row.title, excerpt: row.description, image: row.image, imageAlt: row.image_alt,
+        when, link: reviewLink(postId, row.id),
+      });
+      await alert('blog_scheduled', {
+        title: `Blog post ready for review: ${row.title}`,
+        body: `Saved as a draft for the ${when} (EAT) slot. Open the dashboard to amend it and publish.`,
+        link: `/admin/content/posts/${postId}`,
+        meta: { Article: row.title, 'Planned slot': `${when} (EAT)`, Status: 'Draft, waiting for review' },
+      });
+    } else {
+      await alertTeam(`Blog ${status === 'published' ? 'scheduled' : 'needs approval'}: ${row.title}`,
+        `${status === 'published' ? `Goes live ${when} (EAT).` : `Saved as a draft for ${when} (EAT). Approve it in Dashboard > Blog scheduler.`}\n${config.siteUrl}/admin/content/posts/${postId}`);
+      await alert('blog_scheduled', {
+        title: status === 'published' ? `Blog post scheduled: ${row.title}` : `Blog post needs approval: ${row.title}`,
+        body: status === 'published' ? `Written by the blog scheduler. Goes live ${when} (EAT).` : `Saved as a draft for ${when} (EAT). Approve it in the blog scheduler.`,
+        link: `/admin/content/posts/${postId}`, meta: { Article: row.title, 'Goes live': `${when} (EAT)`, Status: status === 'published' ? 'Scheduled' : 'Draft, waiting for approval' },
+      });
+    }
     return postId;
   } catch (error) {
     const attempts = row.attempts + 1;

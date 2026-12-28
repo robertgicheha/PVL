@@ -113,7 +113,7 @@ export function injectHead(html, info, path, base, nonce) {
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}">`,
     `<link rel="canonical" href="${esc(url)}">`,
-    `<meta name="robots" content="${info.noindex ? 'noindex, follow' : 'index, follow'}">`,
+    `<meta name="robots" content="noindex, nofollow">`,
     `<meta property="og:title" content="${esc(title)}">`, `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:type" content="${info.type || 'website'}">`, `<meta property="og:url" content="${esc(url)}">`,
     `<meta property="og:image" content="${esc(image)}">`, '<meta property="og:site_name" content="Pawil Ventures">',

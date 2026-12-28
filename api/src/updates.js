@@ -192,10 +192,10 @@ const UPDATES = [
     for (let i = 1; i <= 6; i += 1) {
       scenes.push(await storeImage(`mitaboni-scene-${i}.webp`, `Mitaboni four-bedroom house design: render ${i}`));
     }
-    const fly = await storeVideo('mitaboni-flythrough', 'Fly-through of the Mitaboni four-bedroom house design');
-    const poster = fly.replace(/\.webm$/, '-poster.webp');
+    const fly = await storeVideo('mitaboni-flythrough', 'Fly-through of the Mitaboni four-bedroom house design').catch(() => null);
+    const poster = fly ? fly.replace(/\.webm$/, '-poster.webp') : '';
     const old = typeof project.gallery === 'string' ? JSON.parse(project.gallery || '[]') : project.gallery || [];
-    const plan = JSON.stringify({ ...current, video: fly, videoMp4: '', poster });
+    const plan = JSON.stringify({ ...current, video: fly || '', videoMp4: '', poster });
     await query('UPDATE projects SET image = ?, image_alt = ?, gallery = ?, layout_image = ?, layout_image_alt = ?, plan = ? WHERE id = ?', [
       scenes[0], 'Mitaboni four-bedroom house design: front render', JSON.stringify([...scenes, ...old.filter((u) => !scenes.includes(u))]),
       scenes[0], 'Rendered view of the Mitaboni four-bedroom house', plan, project.id]);

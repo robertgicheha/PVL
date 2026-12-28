@@ -36,7 +36,7 @@ const copy = (text) => navigator.clipboard?.writeText(text);
       <h3 class="text-base sm:col-span-2">Approved template names (for messages outside 24 hours)</h3>
       <FormField v-model="form.templateAlert" label="Team alert template" optional /><FormField v-model="form.templateReminder" label="Booking reminder template" optional />
       <FormField v-model="form.templateReview" label="Review request template" optional />
-      <p class="text-xs text-ink-soft sm:col-span-2">Each template needs one body variable. Without a template WhatsApp only delivers to people who wrote to you in the last 24 hours.</p>
+      <p class="text-xs text-ink-soft sm:col-span-2">Alert and reminder templates need one body variable. The review request template needs one body variable (the article title) and a URL button with one variable (the signed review link). Without a template WhatsApp only delivers to people who wrote to you in the last 24 hours.</p>
       <div class="flex flex-wrap gap-3 sm:col-span-2"><button class="btn-dark"><Icon name="save" class="size-4" />Save</button><button type="button" class="btn-line" @click="check"><Icon name="check" class="size-4" />Test connection</button></div>
       <p v-if="info" class="text-sm text-green-800 sm:col-span-2">Connected to {{ info.verified_name }} ({{ info.display_phone_number }}).</p>
     </form>

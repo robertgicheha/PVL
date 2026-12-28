@@ -35,6 +35,7 @@ const template = () => (PROD ? cached : readTemplate());
 
 const app = express();
 app.disable('x-powered-by');
+app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 // Proxies in front of this server that add the visitor's address (1 = Nginx).
 app.set('trust proxy', Number(process.env.WEB_TRUST_PROXY ?? 1));
 
@@ -105,10 +106,7 @@ async function maintenance() {
 }
 
 app.get('/robots.txt', (req, res) => {
-  const rules = ['Allow: /', 'Disallow: /admin', 'Disallow: /api/', 'Disallow: /newsletter/'];
-  // Search engines (Google, Bing, Apple/Safari, DuckDuckGo) and AI assistants (ChatGPT, Claude, Gemini, Perplexity, Copilot via Bing).
-  const agents = ['*', 'Googlebot', 'Bingbot', 'Applebot', 'Applebot-Extended', 'DuckDuckBot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended'];
-  res.type('text/plain').send(`${agents.map((a) => [`User-agent: ${a}`, ...rules].join('\n')).join('\n\n')}\n\nSitemap: ${BASE}/sitemap.xml\n`);
+  res.type('text/plain').send('User-agent: *\nDisallow: /\n');
 });
 
 const STATIC_PAGES = ['/', '/about', '/why-choose-us', '/industries', '/testimonials', '/services', '/locations', '/projects', '/blog', '/contact', '/get-a-quote',

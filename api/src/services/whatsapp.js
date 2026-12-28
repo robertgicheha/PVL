@@ -28,16 +28,18 @@ async function post(payload) {
 /** Free-form text. WhatsApp only delivers it inside 24 hours of the customer's last message. */
 export const sendWhatsAppText = (to, body) => post({ to, type: 'text', text: { body: body.slice(0, 4000) } });
 
-/** An approved template. `params` fill {{1}}, {{2}}… in the template body. */
-export const sendWhatsAppTemplate = (to, name, language = 'en', params = []) => post({
-  to, type: 'template',
-  template: {
-    name, language: { code: language },
-    components: params.length
-      ? [{ type: 'body', parameters: params.map((text) => ({ type: 'text', text: String(text).replace(/\s*\n\s*/g, ' | ').slice(0, 1000) })) }]
-      : [],
-  },
-});
+/** An approved template. `params` fill {{1}}, {{2}}… in the body; `buttonParams` fill a URL button's variables. */
+export const sendWhatsAppTemplate = (to, name, language = 'en', params = [], buttonParams = []) => {
+  const text = (value) => ({ type: 'text', text: String(value).replace(/\s*\n\s*/g, ' | ').slice(0, 1000) });
+  const components = [];
+  if (params.length) components.push({ type: 'body', parameters: params.map(text) });
+  if (buttonParams.length) {
+    buttonParams.forEach((value, index) => components.push({
+      type: 'button', sub_type: 'url', index: String(index), parameters: [text(value)],
+    }));
+  }
+  return post({ to, type: 'template', template: { name, language: { code: language }, components } });
+};
 
 /** Meta signs each webhook body with the app secret. Without a secret set, signatures are not checked. */
 export async function validSignature(rawBody, header) {

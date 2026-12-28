@@ -15,7 +15,7 @@ export function usePageSeo({ title, description, image, type = 'website', crumbs
   useSeoMeta({
     title: fullTitle, description: summary, ogTitle: fullTitle, ogDescription: summary, ogType: type, ogUrl: url,
     ogImage: picture, ogSiteName: 'Pawil Ventures', ogLocale: 'en_KE', twitterCard: 'summary_large_image',
-    robots: noindex ? 'noindex, follow' : 'index, follow',
+    robots: 'noindex, nofollow',
   });
 
   const graph = [...schema];

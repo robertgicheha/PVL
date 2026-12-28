@@ -157,6 +157,7 @@ const checklist = computed(() => {
     </DashHero>
     <p v-if="!form && failed" role="alert" class="error-text">{{ failed }}</p>
     <p v-if="caseStudy.length" class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Case-study details still missing for this project: <strong>{{ caseStudy.join(', ') }}</strong>. Projects with a client type, value band, duration, scope, outcome and photos build more trust.</p>
+    <div v-if="route.query.review && form?.status === 'draft'" class="rounded border border-brand-200 bg-brand-50 p-3 text-sm text-brand-900">Reviewing a drafted blog post. Amend the article below, then click <strong>Save and publish</strong> to put it on the website.</div>
 
     <form v-if="form" class="grid grid-cols-1 items-start gap-4" :class="panels.length && 'xl:grid-cols-[minmax(0,1fr)_22rem]'" @submit.prevent="save()">
       <!-- ═══════════════ LEFT: THE CONTENT ═══════════════ -->

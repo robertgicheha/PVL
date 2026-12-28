@@ -10,6 +10,7 @@ import { services } from '../seed/services.js';
 import { extras, extrasHtml } from '../seed/serviceExtras.js';
 import { bodies } from '../seed/blogBodies.js';
 import { plan } from '../seed/blogPlan.js';
+import { extraPosts } from '../seed/posts.js';
 import { automations, templates } from '../seed/marketing.js';
 import { assignSlots } from './services/blog.js';
 import { makePages, makeIndustries, highlights } from '../seed/home.js';
@@ -106,8 +107,12 @@ await addIfEmpty('testimonials', testimonials.map((t, i) => ({
   ...t, source: 'Google review', sort_order: i + 1, status: 'published',
 })));
 
-for (const post of wp.posts) {
+for (const post of [...wp.posts, ...extraPosts]) {
   await add('posts', { ...post, body: cleanHtml(post.body), tags: post.tags.join(', '), status: 'published' });
+}
+for (const post of extraPosts) {
+  const seeded = await one('SELECT id FROM posts WHERE slug = ?', [post.slug]);
+  if (seeded) await query('UPDATE blog_plan SET status = ?, post_id = ? WHERE slug = ? AND post_id IS NULL', ['published', seeded.id, post.slug]);
 }
 const featured = ['retail-shop-renovation-hazina-trade-centre-nairobi', '4-bedroom-house-design-mitaboni'];
 for (const project of wp.projects) {
@@ -132,7 +137,7 @@ const redirects = {
   '/feed': '/blog', '/sitemap_index.xml': '/sitemap.xml', '/post-sitemap.xml': '/sitemap.xml',
   '/page-sitemap.xml': '/sitemap.xml', '/projects-sitemap.xml': '/sitemap.xml',
 };
-for (const post of wp.posts) redirects[`/${post.slug}`] = `/blog/${post.slug}`;
+for (const post of [...wp.posts, ...extraPosts]) redirects[`/${post.slug}`] = `/blog/${post.slug}`;
 for (const category of ['building-construction', 'designs', 'industrial-works', 'interior-design', 'renovations', 'waterproofing']) {
   redirects[`/project-category/${category}`] = '/projects';
 }

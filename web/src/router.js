@@ -13,7 +13,7 @@ const toPath = (file) => {
 
 // Dashboard pages that are used while signed out.
 // The sign-in address is /pvl (src/pages/pvl.vue).
-const signInPages = ['/pvl', '/admin/forgot-password', '/admin/reset-password', '/admin/setup'];
+const signInPages = ['/pvl', '/admin/review', '/admin/forgot-password', '/admin/reset-password', '/admin/setup'];
 
 const routes = Object.entries(files).map(([file, component]) => {
   const path = toPath(file);
@@ -77,7 +77,7 @@ router.beforeEach(async (to) => {
   try {
     if (!user.value) user.value = (await adminFetch('/api/auth/me')).user;
   } catch {
-    return '/pvl';
+    return { path: '/pvl', query: { next: to.fullPath } };
   }
   // Settings, Users and roles, Security and the Server screens are the admin's only.
   if (user.value.role !== 'admin' && /^\/admin\/(settings|users|security|server)(\/|$)/.test(to.path)) return user.value.role === 'editor' ? '/editor' : '/admin';

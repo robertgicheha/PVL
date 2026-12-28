@@ -11,6 +11,7 @@ import auth from './routes/auth.js';
 import engage from './routes/engage.js';
 import forms from './routes/forms.js';
 import publicRoutes from './routes/public.js';
+import review from './routes/review.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -80,6 +81,7 @@ app.use('/api/public', limiter(3000, 5), publicRoutes);
 
 // The crawler report is server-to-server and carries its own shared secret.
 app.use('/api', (req, res, next) => (req.path === '/internal/crawler' || req.path === '/webhooks/whatsapp' || req.path.startsWith('/t/') ? next() : sameOrigin(req, res, next)));
+app.use('/api/review', review);
 app.use('/api/auth', auth);
 app.use('/api/admin', limiter(600, 5), admin);
 app.use('/api', engage);

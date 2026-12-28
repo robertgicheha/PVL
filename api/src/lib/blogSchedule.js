@@ -2,7 +2,7 @@
 
 export const SCHEDULE_DEFAULTS = {
   enabled: true,
-  mode: 'auto', // auto: written ahead and scheduled; review: saved as a draft until staff approve
+  mode: 'review', // review: saved as a draft until staff approve; auto: written ahead and scheduled
   startDate: '', // YYYY-MM-DD, the first month of the plan
   months: 12,
   weeks: [1, 3], // 1st and 3rd Monday of each month

@@ -89,7 +89,7 @@ const when = (v) => (v ? new Date(v).toLocaleString('en-KE', { timeZone: 'Africa
         <h2 class="md:col-span-2 lg:col-span-4">Schedule</h2>
         <p v-if="!isAdmin" class="rounded-lg bg-[var(--adm-soft)] px-3 py-2 text-sm md:col-span-2 lg:col-span-4"><Icon name="shield" class="mr-1 inline size-4" />Set by the admin. You can see the schedule, but only an admin can change the days, times or how many posts are planned.</p>
         <label class="flex items-center gap-2 text-sm font-semibold"><input v-model="form.enabled" type="checkbox"> Automatic posting is on</label>
-        <label><span class="label">When an article is ready</span><select v-model="form.mode" class="input"><option value="auto">Schedule it and tell the team (they can still edit or cancel)</option><option value="review">Save as a draft until a person approves</option></select></label>
+        <label><span class="label">When an article is ready</span><select v-model="form.mode" class="input"><option value="review">Send a preview to the team and wait for them to publish (recommended)</option><option value="auto">Schedule it straight away and tell the team</option></select></label>
         <label><span class="label">First month of the plan</span><input v-model="form.startDate" type="date" class="input"></label>
         <label><span class="label">Months to cover (12 = one year)</span><input v-model.number="form.months" type="number" min="1" max="36" class="input"></label>
         <fieldset><legend class="label">Weeks of the month</legend><label v-for="w in [1, 2, 3, 4]" :key="w" class="mr-3 inline-flex gap-1 text-sm"><input type="checkbox" :checked="form.weeks.includes(w)" @change="toggle(form.weeks, w)"> {{ w }}{{ ['st', 'nd', 'rd', 'th'][w - 1] }}</label></fieldset>
