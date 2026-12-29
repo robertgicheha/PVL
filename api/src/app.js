@@ -1,6 +1,6 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import helmet from 'helmet';
 import { config } from './config.js';
@@ -45,6 +45,31 @@ app.get(/^\/uploads\/(.+)-(1920|2560)\.webp$/, (req, res, next) => {
   if (!best) return next();
   res.set('Cache-Control', 'public, max-age=86400'); // a day, so a sharper copy added later is picked up
   res.sendFile(file(best));
+});
+
+// A replaced upload can leave pages pointing at the old file name. Serve the closest existing media file instead of a 404.
+app.get(/^\/uploads\/media\/(.+)$/, (req, res, next) => {
+  const name = req.params[0];
+  if (name.includes('..')) return next();
+  const wanted = path.join(config.uploadDir, 'media', name);
+  if (existsSync(wanted)) return next();
+  const match = name.match(/^(.*?)(?:-[0-9a-f]{8})?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
+  if (!match) return next();
+  const key = `${match[1].toLowerCase()}|${match[2].toLowerCase()}`;
+  try {
+    const dir = path.join(config.uploadDir, 'media');
+    const candidate = readdirSync(dir)
+      .filter((f) => {
+        const m = f.match(/^(.*?)(?:-[0-9a-f]{8})?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
+        return m && `${m[1].toLowerCase()}|${m[2].toLowerCase()}` === key;
+      })
+      .map((f) => ({ f, m: statSync(path.join(dir, f)).mtimeMs }))
+      .sort((a, b) => a.m - b.m)
+      .pop()?.f;
+    if (!candidate) return next();
+    res.set('Cache-Control', 'public, max-age=300'); // short, so the real fixed URL wins after content is updated
+    return res.sendFile(path.join(dir, candidate));
+  } catch { return next(); }
 });
 app.use('/uploads', express.static(config.uploadDir, {
   maxAge: '30d',
