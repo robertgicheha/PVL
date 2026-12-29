@@ -198,16 +198,15 @@ function preloadsFor(route) {
   const key = route === '/' ? 'src/views/Home.vue' : pageChunks.find((c) => c.pattern.test(route))?.key;
   if (!key || !manifest[key]) return '';
   const files = new Set();
-  const styles = new Set();
   const walk = (name) => {
     const chunk = manifest[name];
     if (!chunk || chunk.isEntry || files.has(chunk.file)) return;
     files.add(chunk.file);
-    (chunk.css || []).forEach((css) => styles.add(css));
     (chunk.imports || []).forEach(walk);
   };
   walk(key);
-  return [...[...styles].map((f) => `<link rel="stylesheet" href="/${f}">`), ...[...files].map((f) => `<link rel="modulepreload" crossorigin href="/${f}">`)].join('');
+  // Preload the page's JS. Styles are imported by the JS and would otherwise block first paint twice.
+  return [...files].map((f) => `<link rel="modulepreload" crossorigin href="/${f}">`).join('');
 }
 
 // The three Poppins weights every page shows (Latin letters), fetched with the page instead of after the styles.
