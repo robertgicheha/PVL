@@ -1,2 +1,20 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Agentmap: /.well-known/ard.json
+Sitemap: https://pawilventures.com/sitemap.xml
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /

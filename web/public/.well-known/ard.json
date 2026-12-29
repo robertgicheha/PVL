@@ -1,0 +1,49 @@
+{
+  "specVersion": "0.91",
+  "host": {
+    "displayName": "Pawil Ventures Limited",
+    "identifier": "https://pawilventures.com",
+    "documentationUrl": "https://pawilventures.com/"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:pawilventures.com:site:llms-txt",
+      "displayName": "Pawil Ventures site summary",
+      "type": "application/ai-catalog+json",
+      "data": {
+        "company": "Pawil Ventures Limited",
+        "summary": "Construction, renovation and waterproofing company in Kenya, based in Kitengela and working in Nairobi and beyond.",
+        "llmsTxt": "https://pawilventures.com/llms.txt",
+        "contact": {
+          "address": "Janla Building, Namanga Road, Kitengela, Kenya",
+          "phone": "+254 708 292674",
+          "email": "info@pawilventures.com"
+        },
+        "url": "https://pawilventures.com/"
+      },
+      "description": "Overview of Pawil Ventures Limited, its services, locations and contact details.",
+      "representativeQueries": [
+        "What construction services does Pawil Ventures offer in Kenya?",
+        "How do I contact Pawil Ventures in Kitengela?",
+        "Where does Pawil Ventures work in Kenya?"
+      ]
+    },
+    {
+      "identifier": "urn:air:pawilventures.com:site:services",
+      "displayName": "Pawil Ventures construction and waterproofing services",
+      "type": "application/ai-catalog+json",
+      "data": {
+        "company": "Pawil Ventures Limited",
+        "location": "Kitengela, Kajiado County, Kenya",
+        "services": ["Building construction", "Civil engineering", "Construction management", "Interior design", "Land development", "Renovations", "Waterproofing"],
+        "url": "https://pawilventures.com/services"
+      },
+      "description": "Inline directory of building, renovation, interior and waterproofing services offered by Pawil Ventures.",
+      "representativeQueries": [
+        "Who does building construction in Kitengela?",
+        "Who does roof and basement waterproofing in Nairobi?",
+        "Can Pawil Ventures renovate a commercial office?"
+      ]
+    }
+  ]
+}

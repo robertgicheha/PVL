@@ -3,7 +3,7 @@
 // The setup link opens this page. Four steps: your details and username, a password, two-step sign-in with an
 // authenticator app, and eight recovery codes. Nothing is saved until the last step, so an unfinished setup
 // leaves the account as it was and the link keeps working until it expires.
-useSeoMeta({ title: 'Set up your account | Pawil Ventures', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Set up your account | Pawil Ventures', robots: 'noindex, follow' });
 const route = useRoute();
 const router = useRouter();
 const token = ref('');

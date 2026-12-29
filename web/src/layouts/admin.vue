@@ -356,5 +356,5 @@ async function signOut() {
   user.value = null;
   await navigateTo('/pvl');
 }
-useSeoMeta({ title: 'Dashboard | Pawil Ventures', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Dashboard | Pawil Ventures', robots: 'noindex, follow' });
 </script>

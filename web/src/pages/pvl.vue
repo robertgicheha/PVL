@@ -1,5 +1,5 @@
 <script setup>
-useSeoMeta({ title: 'Sign in | Pawil Ventures', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Sign in | Pawil Ventures', robots: 'noindex, follow' });
 // The form always starts empty: nothing typed here is kept on the device. "Remember me" only keeps the session.
 const route = useRoute();
 const form = reactive({ email: '', password: '', remember: false });

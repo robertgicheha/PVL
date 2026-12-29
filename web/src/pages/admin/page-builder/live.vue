@@ -5,7 +5,7 @@ import '@myissue/vue-website-page-builder/style.css';
 import '../../../assets/css/builder-fonts.css';
 import BuilderMedia from '../../../components/admin/BuilderMedia.vue';
 
-useSeoMeta({ title: 'Page builder | Pawil Ventures', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Page builder | Pawil Ventures', robots: 'noindex, follow' });
 const app = getCurrentInstance().appContext.app;
 if (!app.config.globalProperties.$pageBuilder) app.use(pageBuilder);
 

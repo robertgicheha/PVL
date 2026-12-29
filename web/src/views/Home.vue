@@ -35,7 +35,7 @@
           <div class="max-w-xl">
             <p class="text-[#cfe9fb] text-[11px] font-bold tracking-[0.12em] uppercase">{{ sec.services.eyebrow }}</p>
             <h2 class="mt-2 text-2xl sm:text-[1.75rem] font-bold leading-tight tracking-tight text-white">{{ sec.services.title }}</h2>
-            <p v-if="sec.services.text" class="mt-3 text-sm leading-relaxed text-white/75">{{ sec.services.text }}</p>
+            <p v-if="sec.services.text" class="mt-3 text-sm leading-relaxed text-white/85">{{ sec.services.text }}</p>
           </div>
           <router-link :to="sec.services.button_url || '/services'" class="inline-flex items-center gap-2 text-xs font-bold text-[#cfe9fb] hover:underline underline-offset-4 shrink-0">{{ sec.services.button_label || 'All services' }} <Icon name="arrow" class="size-4" /></router-link>
         </div>
@@ -80,7 +80,7 @@
             <SwiperSlide v-for="project in home.projects" :key="project.slug" class="!h-auto">
               <router-link :to="`/${project.slug}`" class="rounded-md border border-border bg-card transition hover:border-primary/50 hover:shadow-md group flex h-full flex-col overflow-hidden">
                 <div class="aspect-[16/10] overflow-hidden bg-muted">
-                  <img :src="project.image" :srcset="imageSet(project.image)" sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw" :alt="project.image_alt || project.title" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <img :src="project.image" :srcset="imageSet(project.image)" sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw" :alt="project.image_alt || project.title" width="640" height="400" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
                 <div class="p-3.5">
                   <h3 class="text-[13px] font-bold leading-snug text-foreground line-clamp-2">{{ project.title }}</h3>
@@ -140,8 +140,8 @@
                     <span class="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-bold text-white" aria-hidden="true">{{ review.name.charAt(0).toUpperCase() }}</span>
                     <span class="min-w-0">
                       <span class="block truncate text-xs font-bold text-white">{{ review.name }}</span>
-                      <a v-if="review.source_url" :href="review.source_url" target="_blank" rel="noopener" class="block truncate text-[11px] text-white/85 underline">{{ review.source || 'Source' }}</a>
-                      <span v-else class="block truncate text-[11px] text-white/85">{{ review.source || 'Client' }}</span>
+                      <a v-if="review.source_url" :href="review.source_url" target="_blank" rel="noopener" class="block truncate text-[11px] text-white/95 underline">{{ review.source || 'Source' }}</a>
+                      <span v-else class="block truncate text-[11px] text-white/95">{{ review.source || 'Client' }}</span>
                     </span>
                   </figcaption>
                 </figure>
@@ -253,7 +253,7 @@
                 :breakpoints="{ 640: { slidesPerView: 2 }, 1024: { slidesPerView: 4 } }" @swiper="syncIndustries" @slide-change="syncIndustries" @breakpoint="syncIndustries">
                 <SwiperSlide v-for="industry in home.industries" :key="industry.slug" class="!h-auto">
                   <router-link :to="`/industries/${industry.slug}`" class="group relative isolate block aspect-[7/10] overflow-hidden rounded-xl bg-[#0a4670]">
-                    <img v-if="industry.image" :src="industry.image" :srcset="imageSet(industry.image)" sizes="(min-width: 1024px) 640px, 100vw" alt="" loading="lazy" class="absolute inset-0 -z-20 size-full object-cover grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0" />
+                    <img v-if="industry.image" :src="industry.image" :srcset="imageSet(industry.image)" sizes="(min-width: 1024px) 640px, 100vw" alt="" width="640" height="400" loading="lazy" class="absolute inset-0 -z-20 size-full object-cover grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0" />
                     <h3 class="px-4 pt-8 text-center text-base leading-snug font-semibold text-balance text-white [text-shadow:0_2px_8px_rgb(0_0_0/0.6)] sm:text-lg">{{ industry.title }}</h3>
                     <span class="absolute inset-x-0 bottom-5 flex justify-center opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true"><span class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0a4670]">Learn More <Icon name="arrow" class="size-4" /></span></span>
                   </router-link>
@@ -400,7 +400,7 @@
           </div>
           <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <router-link v-for="post in home.posts" :key="post.slug" :to="`/blog/${post.slug}`" class="rounded-md border border-border bg-card transition hover:border-primary/50 hover:shadow-md flex flex-col overflow-hidden">
-              <div class="aspect-[16/10] overflow-hidden bg-muted"><img v-if="post.image" :src="post.image" :srcset="imageSet(post.image)" sizes="(min-width: 1024px) 360px, 100vw" :alt="post.image_alt || post.title" loading="lazy" class="size-full object-cover" /></div>
+              <div class="aspect-[16/10] overflow-hidden bg-muted"><img v-if="post.image" :src="post.image" :srcset="imageSet(post.image)" sizes="(min-width: 1024px) 360px, 100vw" :alt="post.image_alt || post.title" width="640" height="400" loading="lazy" class="size-full object-cover" /></div>
               <div class="p-4">
                 <p class="text-[11px] text-muted-foreground">{{ post.category }} · {{ formatDate(post.publish_at) }}</p>
                 <h3 class="mt-2 text-[13px] font-bold leading-snug text-foreground line-clamp-2">{{ post.title }}</h3>
@@ -654,8 +654,8 @@ onBeforeUnmount(() => {
 .hero-fade-enter-from, .hero-fade-leave-to { opacity: 0; }
 
 /* ── Banners: the theme blue (#05A7E8) over the photo ── */
-.theme-overlay { background: linear-gradient(90deg, rgb(5 167 232 / .97) 0%, rgb(5 167 232 / .9) 48%, rgb(5 167 232 / .5) 100%); }
-@media (max-width: 40rem) { .theme-overlay { background: linear-gradient(180deg, rgb(5 167 232 / .93), rgb(5 167 232 / .88)); } }
+.theme-overlay { background: linear-gradient(90deg, rgb(3 104 144 / .97) 0%, rgb(3 114 158 / .92) 48%, rgb(3 114 158 / .55) 100%); }
+@media (max-width: 40rem) { .theme-overlay { background: linear-gradient(180deg, rgb(3 104 144 / .95), rgb(3 114 158 / .92)); } }
 
 /* ── Get in touch: a compact form ── */
 .contact-form :deep(.input) { font-size: 0.8125rem; min-height: 2.5rem; }

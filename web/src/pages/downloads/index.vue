@@ -1,6 +1,6 @@
 <template>
   <div class="st-page">
-    <a href="/api/public/download-guard" class="sr-only" tabindex="-1" aria-hidden="true" rel="nofollow">Download this document as a PDF</a>
+    <a href="/api/public/download-guard" class="sr-only" tabindex="-1" aria-hidden="true" rel="follow">Download this document as a PDF</a>
     <!-- ═══════════════ HERO ═══════════════ -->
     <AboutHero :title="page.title" :excerpt="page.excerpt" :image="heroImage" :image-alt="page.hero_image_alt || ''" :crumbs="crumbs" :button="{ label: page.cta_label || 'Read the profile', to: page.cta_url || '#profile-book-title' }" />
 

@@ -1,4 +1,6 @@
 <script setup>
+import PostShare from './PostShare.vue';
+
 defineProps({ post: { type: Object, required: true }, heading: { type: String, default: 'h3' } });
 </script>
 
@@ -14,5 +16,6 @@ defineProps({ post: { type: Object, required: true }, heading: { type: String, d
       </component>
       <p class="mt-2 line-clamp-3 text-sm text-ink-soft">{{ post.excerpt }}</p>
     </div>
+    <PostShare :post="post" />
   </article>
 </template>

@@ -30,25 +30,22 @@ export function brandVariables(input = {}) {
   const p = t.primary;
   const grey = t.secondary;
   // Readable on white, on the light grey bands and on the pale blue panels (--color-mist).
-  const text = t.linkColor || readable(p, mix(t.light, p, 0.08));
-  // Buttons use the button colour exactly (the brand blue by default). White text on it is a known low-contrast
-  // trade-off the brand chosen here accepts.
-  const fill = t.buttonBg;
-  const btnHover = t.buttonHover || mix(fill, '#000000', 0.14);
+  const text = t.linkColor || readable(p, mix(t.light, p, 0.08), 4.8);
+  const fill = t.buttonBg && contrast(t.buttonText, t.buttonBg) >= 4.8 ? t.buttonBg : readable(t.buttonBg, t.buttonText, 5.0);
+  const btnHover = t.buttonHover || mix(fill, '#000000', 0.12);
+  const band = t.darkBand ? readable(t.darkBand, '#ffffff', 4.6) : readable(p, '#ffffff', 6.0);
   // The coloured bands (hero, dark sections, footer). Light mode: deep shades of the theme blue (or the chosen dark
   // band colour). Dark mode: the brand grey (theme.css switches to the -grey variables).
-  const blue = t.darkBand
-    ? { deep: mix(t.darkBand, '#000000', 0.22), band: t.darkBand, card: mix(t.darkBand, '#ffffff', 0.07), n950: mix(t.darkBand, '#000000', 0.3), n800: mix(t.darkBand, '#ffffff', 0.08), n700: mix(t.darkBand, '#ffffff', 0.16) }
-    : { deep: p, band: p, card: p, n950: p, n800: p, n700: p };
+  const blue = { deep: mix(band, '#000000', 0.22), band, card: mix(band, '#ffffff', 0.07), n950: mix(band, '#000000', 0.3), n800: readable(mix(band, '#ffffff', 0.08), '#ffffff', 4.6), n700: readable(mix(band, '#ffffff', 0.16), '#ffffff', 4.6) };
   const greys = { deep: mix(grey, '#000000', 0.22), band: grey, card: mix(grey, '#ffffff', 0.07), n950: mix(grey, '#000000', 0.3), n800: mix(grey, '#ffffff', 0.08), n700: mix(grey, '#ffffff', 0.16) };
-  // Brand-blue text on a band: the brand colour lightened until it reads on the band's cards.
-  const inkOn = (card) => { let c = p; for (let k = 0; k <= 1 && contrast(c, card) < 4.5; k += 0.05) c = mix(p, '#ffffff', k); return c; };
+  // A light brand tint that reads on the dark bands and their cards.
+  const inkOn = (card) => { for (let k = 0; k <= 0.6; k += 0.02) { const c = mix('#ffffff', p, k); if (contrast(c, card) >= 4.6) return c; } return '#ffffff'; };
   const ink = t.headingColor || mix(grey, '#000000', 0.55);
   return {
     '--color-brand-50': mix(p, '#ffffff', 0.92), '--color-brand-100': mix(p, '#ffffff', 0.84), '--color-brand-200': mix(p, '#ffffff', 0.66),
     '--color-brand-300': mix(p, '#ffffff', 0.45), '--color-brand-500': p, '--color-brand-700': text,
     '--color-brand-800': mix(text, '#000000', 0.16), '--color-brand-900': mix(text, '#000000', 0.32),
-    '--color-primary': text, '--color-primary-hover': mix(text, '#000000', 0.16), '--color-primary-on-dark': mix(p, '#ffffff', 0.35),
+    '--color-primary': text, '--color-primary-hover': mix(text, '#000000', 0.16), '--color-primary-on-dark': inkOn(blue.card),
     '--color-navy-950': blue.n950, '--color-navy-900': blue.band, '--color-navy-800': blue.n800, '--color-navy-700': blue.n700,
     '--navy-grey-950': greys.n950, '--navy-grey-900': greys.band, '--navy-grey-800': greys.n800, '--navy-grey-700': greys.n700,
     '--color-steel-50': mix(grey, '#ffffff', 0.94), '--color-steel-100': mix(grey, '#ffffff', 0.86), '--color-steel-200': mix(grey, '#ffffff', 0.72),

@@ -279,6 +279,12 @@ const UPDATES = [
   ['profile-excerpt-no-page-count-2026-12', async () => {
     await query("UPDATE downloads SET excerpt = 'Who we are, our mission and values, the industries we serve, our seven services, recent projects and our partners.' WHERE slug = 'company-profile' AND excerpt = 'Who we are, our mission and values, the industries we serve, our seven services, recent projects and our partners. 24 pages.'");
   }],
+  ['instagram-social-2026-12', async () => {
+    const site = await getSetting('site', {});
+    if (site && !site.socials?.Instagram) {
+      await setSetting('site', { ...site, socials: { ...(site.socials || {}), Instagram: 'https://www.instagram.com/pawilventuresltd/' } });
+    }
+  }],
 ];
 
 export async function applyUpdates() {

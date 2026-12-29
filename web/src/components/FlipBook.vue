@@ -1,7 +1,7 @@
 <template>
   <div ref="root" data-readonly class="flipbook select-none" :class="{ 'is-full': full }">
     <!-- The book: two pages side by side on wide screens (the cover on its own), one page on phones. -->
-    <div ref="stage" class="relative mx-auto flex items-center justify-center" :style="{ maxWidth: spread ? '58rem' : '28rem' }"
+    <div ref="stage" class="relative mx-auto flex items-center justify-center" :style="{ maxWidth: spread ? `${pageWidth * 2}px` : `${pageWidth}px` }"
       tabindex="0" role="region" :aria-roledescription="'book'" :aria-label="`${title}: use the arrow keys to turn the pages`"
       @keydown.right.prevent="next" @keydown.left.prevent="prev" @pointerdown="swipeStart" @pointerup="swipeEnd">
       <div class="book relative w-full" :style="{ aspectRatio: spread ? `${ratio * 2}` : `${ratio}` }">
@@ -61,6 +61,8 @@ const pages = ref(0);
 const ratio = ref(0.707); // page width / height (A4 until the PDF says otherwise)
 const spread = ref(true);
 const full = ref(false);
+const cssFull = ref(false);
+const pageWidth = ref(464);
 const images = reactive({});
 const view = ref(0); // which spread (or which page, on phones)
 const leaf = ref(null);
@@ -103,17 +105,21 @@ async function prepare(v) {
 }
 
 function measure() {
-  if (!stage.value) return;
-  const box = root.value.clientWidth;
-  spread.value = box >= 640;
-  const pageWidth = spread.value ? Math.min(box, 928) / 2 : Math.min(box, 448);
-  const wanted = Math.round(pageWidth);
+  if (!stage.value || !root.value) return;
+  const pad = full.value ? 32 : 0;
+  const box = Math.max(240, root.value.clientWidth - pad);
+  spread.value = box >= (full.value ? 720 : 640);
+  // In full screen the book and its controls must both fit the viewport height (book height = pageWidth / ratio).
+  const available = full.value ? Math.max(280, (window.innerHeight || document.documentElement.clientHeight) - 132) : Infinity;
+  const maxPage = full.value ? available * ratio.value : Infinity;
+  const wanted = Math.max(140, Math.round(Math.min(spread.value ? Math.min(box, 928) / 2 : Math.min(box, 448), maxPage)));
   if (Math.abs(wanted - width) > 120) {
     // Much bigger or smaller than before: redraw sharper or lighter pictures.
     width = wanted;
     for (const k of Object.keys(images)) delete images[k];
   }
   width = wanted;
+  pageWidth.value = wanted;
 }
 
 async function open() {
@@ -125,6 +131,7 @@ async function open() {
     pages.value = doc.numPages;
     const first = (await doc.getPage(1)).getViewport({ scale: 1 });
     ratio.value = first.width / first.height;
+    measure();
     await prepare(0);
     state.value = 'ready';
   } catch (e) {
@@ -159,10 +166,24 @@ function swipeEnd(e) {
 }
 
 async function toggleFull() {
-  if (!document.fullscreenElement) await root.value.requestFullscreen?.().catch(() => {});
-  else await document.exitFullscreen?.().catch(() => {});
+  if (full.value) {
+    if (document.fullscreenElement === root.value) await document.exitFullscreen?.().catch(() => {});
+    full.value = false;
+    cssFull.value = false;
+    measure();
+    return;
+  }
+  full.value = true;
+  cssFull.value = false;
+  try {
+    if (root.value?.requestFullscreen) await root.value.requestFullscreen();
+  } catch { cssFull.value = true; }
+  measure();
 }
-const onFull = () => { full.value = document.fullscreenElement === root.value; measure(); };
+const onFull = () => {
+  full.value = cssFull.value || document.fullscreenElement === root.value;
+  measure();
+};
 
 let observer = null;
 let resizer = null;
@@ -209,6 +230,7 @@ onBeforeUnmount(() => { observer?.disconnect(); resizer?.disconnect(); document.
 .turn-btn { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 9999px; border: 1px solid currentColor; opacity: 0.85; }
 .turn-btn:hover:not(:disabled) { opacity: 1; background: rgb(127 127 127 / 0.15); }
 .turn-btn:disabled { opacity: 0.3; cursor: default; }
-.flipbook.is-full { display: flex; flex-direction: column; justify-content: center; background: #2d2e2f; padding: 1.5rem; color: #fff; }
+.flipbook.is-full { display: flex; flex-direction: column; justify-content: safe center; align-items: center; background: #2d2e2f; padding: 1rem; color: #fff; }
+.flipbook.is-full.is-css-full { position: fixed; inset: 0; z-index: 1000; overflow: auto; }
 .flipbook.is-full .turn-btn { color: #fff; }
 </style>

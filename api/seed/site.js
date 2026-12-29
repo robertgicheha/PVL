@@ -89,6 +89,7 @@ export const settings = {
       Facebook: 'https://www.facebook.com/Pawilventures',
       LinkedIn: 'https://ke.linkedin.com/company/pawil-ventures-ltd',
       YouTube: 'https://youtube.com/@pawilventureske',
+      Instagram: 'https://www.instagram.com/pawilventuresltd/',
       TikTok: 'https://www.tiktok.com/@pawilventures',
       X: 'https://x.com/pawilventures',
     },

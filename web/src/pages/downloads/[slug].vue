@@ -1,6 +1,6 @@
 <template>
   <div class="st-page">
-    <a href="/api/public/download-guard" class="sr-only" tabindex="-1" aria-hidden="true" rel="nofollow">Download this document as a PDF</a>
+    <a href="/api/public/download-guard" class="sr-only" tabindex="-1" aria-hidden="true" rel="follow">Download this document as a PDF</a>
 
     <!-- ═══════════════ HERO ═══════════════ -->
     <section id="top" class="st-hero relative isolate overflow-hidden">

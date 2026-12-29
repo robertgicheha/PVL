@@ -31,11 +31,11 @@
   --color-brand-700: #03729e;
   --color-brand-800: #036890;
   --color-brand-900: #035475;
-  /* Bands and banners use the brand blue itself (#05A7E8); depth comes from the overlay opacities. */
-  --color-navy-950: #05a7e8;
-  --color-navy-900: #05a7e8;
-  --color-navy-800: #05a7e8;
-  --color-navy-700: #05a7e8;
+  /* Bands and banners use deep shades of the brand blue so white text stays WCAG AA readable. */
+  --color-navy-950: #024e6c;
+  --color-navy-900: #036890;
+  --color-navy-800: #157398;
+  --color-navy-700: #177094;
   --color-steel-50: #f4f4f5;
   --color-steel-100: #e6e6e7;
   --color-steel-200: #cdcece;
@@ -66,7 +66,7 @@
   --color-border: #d9dddd;
   --color-primary: #03729e;
   --color-primary-hover: #036890;
-  --color-primary-on-dark: #5dc6f0;
+  --color-primary-on-dark: #daf2fc;
 }
 
 @layer base {
@@ -103,7 +103,7 @@
   /* Section backgrounds taken from the logo: sky blue and steel grey. */
   .band-tint { @apply border-y border-brand-100 bg-brand-50; }
   .band-grey { @apply border-y border-steel-100 bg-steel-50; }
-  .band-blue { background: linear-gradient(115deg, var(--color-brand-800) 0%, var(--color-brand-700) 45%, var(--color-brand-500) 100%); @apply text-white; }
+  .band-blue { background: linear-gradient(115deg, var(--color-brand-900) 0%, var(--color-brand-800) 45%, var(--color-brand-700) 100%); @apply text-white; }
   .band-steel, .band-navy { background: linear-gradient(150deg, var(--color-navy-950) 0%, var(--color-navy-900) 48%, var(--color-navy-800) 100%); @apply text-white; }
   .label { @apply mb-1.5 block text-sm font-semibold; }
   .input { @apply w-full min-h-11 rounded-xl border border-slate-400 bg-white px-3.5 py-2.5 text-base text-ink; }
@@ -146,7 +146,7 @@
 
 /* ═══ Buttons: one colour for every button on the website (Dashboard > Settings > Brand colours) ═══
    Not in a layer on purpose, so it wins over the utility classes written on each button. */
-:root { --btn-bg: #05a7e8; --btn-fg: #ffffff; --btn-hover: #049fd9; --btn-radius: 6px; --brand-light: #f0f4f4; }
+:root { --btn-bg: #0475a2; --btn-fg: #ffffff; --btn-hover: #036890; --btn-radius: 6px; --brand-light: #f0f4f4; }
 .site-shell :is(.btn-brand, .btn-dark, .st-btn, a.bg-primary.text-white, button.bg-primary.text-white, a.bg-primary.text-primary-foreground) {
   background-color: var(--btn-bg); color: var(--btn-fg); border-radius: var(--btn-radius);
 }

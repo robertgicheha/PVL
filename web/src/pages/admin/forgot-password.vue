@@ -1,5 +1,5 @@
 <script setup>
-useSeoMeta({ title: 'Forgot password | Pawil Ventures', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Forgot password | Pawil Ventures', robots: 'noindex, follow' });
 const email = ref('');
 const sent = ref(false);
 const { busy, message, submit } = useSubmit();

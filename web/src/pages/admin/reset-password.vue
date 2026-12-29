@@ -1,5 +1,5 @@
 <script setup>
-useSeoMeta({ title: 'Reset password | Pawil Ventures', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Reset password | Pawil Ventures', robots: 'noindex, follow' });
 const route = useRoute();
 const router = useRouter();
 const token = ref('');

@@ -48,17 +48,20 @@
             <a href="#articles" class="text-sm font-semibold text-primary hover:underline underline-offset-4">View all articles</a>
           </div>
           <div class="mt-8 grid gap-6 sm:grid-cols-2">
-            <router-link v-for="p in latest" :key="p.slug" :to="`/blog/${p.slug}`" class="group block border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              <div class="relative aspect-[16/10] overflow-hidden bg-muted">
-                <img v-if="p.image" :src="small(p.image)" alt="" width="640" height="400" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                <span class="absolute left-4 top-4 bg-[var(--btn-bg)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{{ p.category }}</span>
-              </div>
-              <div class="p-5">
-                <p class="text-xs text-muted-foreground">{{ formatDate(p.publish_at) }}</p>
-                <h3 class="mt-2 text-base font-semibold leading-snug text-foreground group-hover:text-primary line-clamp-2">{{ p.title }}</h3>
-                <p class="mt-2 text-sm leading-relaxed text-muted-foreground line-clamp-2">{{ p.excerpt }}</p>
-              </div>
-            </router-link>
+            <div v-for="p in latest" :key="p.slug" class="group relative border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+              <router-link :to="`/blog/${p.slug}`" class="block after:absolute after:inset-0">
+                <div class="relative aspect-[16/10] overflow-hidden bg-muted">
+                  <img v-if="p.image" :src="small(p.image)" alt="" width="640" height="400" loading="lazy" class="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <span class="absolute left-4 top-4 bg-[var(--btn-bg)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{{ p.category }}</span>
+                </div>
+                <div class="p-5">
+                  <p class="text-xs text-muted-foreground">{{ formatDate(p.publish_at) }}</p>
+                  <h3 class="mt-2 text-base font-semibold leading-snug text-foreground group-hover:text-primary line-clamp-2">{{ p.title }}</h3>
+                  <p class="mt-2 text-sm leading-relaxed text-muted-foreground line-clamp-2">{{ p.excerpt }}</p>
+                </div>
+              </router-link>
+              <PostShare :post="p" />
+            </div>
           </div>
         </div>
         <aside class="space-y-8">
@@ -172,16 +175,19 @@
           <router-link v-for="c in data?.categories" :key="c" :to="{ path: '/blog', query: { category: c }, hash: '#articles' }" class="rounded-md border px-4 py-2 text-xs font-semibold" :class="route.query.category === c ? 'bg-primary border-primary text-white' : 'bg-card border-border text-foreground'">{{ c }}</router-link>
         </nav>
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <router-link v-for="p in items" :key="p.slug" :to="`/blog/${p.slug}`" class="group block rounded-2xl bg-card border border-border shadow-sm overflow-hidden hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-            <div class="aspect-[4/3] bg-muted overflow-hidden">
-              <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw" :alt="''" width="640" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div class="p-5">
-                <p class="text-xs font-semibold text-primary mb-2">{{ p.category }} · {{ formatDate(p.publish_at) }}</p>
-                <h3 class="text-base font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">{{ p.title }}</h3>
-                <p class="text-muted-foreground text-sm leading-relaxed line-clamp-3">{{ p.excerpt }}</p>
-            </div>
-          </router-link>
+          <div v-for="p in items" :key="p.slug" class="group relative rounded-2xl bg-card border border-border shadow-sm overflow-hidden hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+            <router-link :to="`/blog/${p.slug}`" class="block after:absolute after:inset-0">
+              <div class="aspect-[4/3] bg-muted overflow-hidden">
+                <img v-if="p.image" :src="p.image" :srcset="imageSet(p.image)" sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw" :alt="''" width="640" height="480" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              </div>
+              <div class="p-5">
+                  <p class="text-xs font-semibold text-primary mb-2">{{ p.category }} · {{ formatDate(p.publish_at) }}</p>
+                  <h3 class="text-base font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">{{ p.title }}</h3>
+                  <p class="text-muted-foreground text-sm leading-relaxed line-clamp-3">{{ p.excerpt }}</p>
+              </div>
+            </router-link>
+            <PostShare :post="p" />
+          </div>
         </div>
         <p v-if="data && !data.items.length" class="rounded-2xl bg-card border border-border shadow-sm p-8 text-center text-foreground">No articles found.</p>
         <!-- Phones and tablets: more articles load while scrolling. Computers: page buttons. -->
@@ -216,6 +222,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useApi, useSite, whatsappLink, imageSet, formatDate } from '../../composables/useSite.js';
 import { usePageSeo } from '../../composables/useSeo.js';
+import PostShare from '../../components/PostShare.vue';
 
 const { data: site } = await useSite();
 const route = useRoute();
@@ -229,7 +236,7 @@ const [{ data }, { data: extras }] = await Promise.all([
 const crumbs = [['Blog', '/blog']];
 usePageSeo({
   title: 'Construction Blog Kenya: Costs & Guides | Pawil', description: 'Guides on building costs, waterproofing, renovation, interiors and permits in Kenya from Pawil Ventures.', crumbs,
-  noindex: Boolean(route.query.tag || route.query.q),
+  canonical: '/blog',
 });
 const pageLink = (page: number) => ({ query: { ...route.query, page: page > 1 ? page : undefined }, hash: '#articles' });
 const small = (src: string) => (src?.endsWith('-1280.webp') ? src.replace('-1280.webp', '-640.webp') : src);

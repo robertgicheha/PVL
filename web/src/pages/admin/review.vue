@@ -1,5 +1,5 @@
 <script setup>
-useSeoMeta({ title: 'Review blog post | Pawil Ventures', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Review blog post | Pawil Ventures', robots: 'noindex, follow' });
 const route = useRoute();
 const token = computed(() => {
   const raw = String(route.hash || '').replace(/^#/, '');

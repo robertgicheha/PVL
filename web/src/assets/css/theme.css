@@ -42,7 +42,7 @@ html.dark .site-shell {
   --color-muted: #242525;
   --color-muted-foreground: #b9bcbc;
   --color-border: #424344;
-  --color-primary-hover: #1285cf;
+  --color-primary-hover: #7fc3f3;
 }
 html.dark .site-shell .text-primary:not(:hover) { color: #7fc3f3; }
 /* Small, quiet corners on the public website (the dashboard keeps its own). */
@@ -53,7 +53,7 @@ html.dark .site-shell .input { background-color: #202121; border-color: #5a5b5c;
 html.dark .site-shell .input::placeholder { color: #8e9191; }
 /* Solid blue buttons keep a mid blue with white text; the link colour above is a light blue. */
 html.dark .site-shell .btn-brand, html.dark .site-shell .btn-dark, html.dark .site-shell .bg-brand-700 { background-color: #0b72b3; color: #fff; }
-html.dark .site-shell .btn-brand:hover, html.dark .site-shell .btn-dark:hover { background-color: #1285cf; }
+html.dark .site-shell .btn-brand:hover, html.dark .site-shell .btn-dark:hover { background-color: #036890; }
 html.dark .site-shell .btn-line { border-color: #7fc3f3; color: #7fc3f3; background-color: transparent; }
 html.dark .site-shell .btn-line:hover { background-color: rgb(126 205 243 / 0.12); }
 html.dark .site-shell .btn-light { background-color: #fff; color: #242525; }
@@ -90,7 +90,7 @@ h2[id] { scroll-margin-top: 6rem; }
 .pill-btn:hover { background: var(--color-brand-100); }
 
 /* Theme-blue (#05A7E8) overlay of the banners (also used by designs made from them). */
-.theme-overlay { background: linear-gradient(90deg, color-mix(in srgb, var(--color-brand-500) 97%, transparent) 0%, color-mix(in srgb, var(--color-brand-500) 90%, transparent) 48%, color-mix(in srgb, var(--color-brand-500) 50%, transparent) 100%); }
+.theme-overlay { background: linear-gradient(90deg, color-mix(in srgb, var(--color-brand-800) 97%, transparent) 0%, color-mix(in srgb, var(--color-brand-700) 90%, transparent) 48%, color-mix(in srgb, var(--color-brand-700) 50%, transparent) 100%); }
 
 /* ═══ Screen sizes on the public website (the dashboard keeps its own layout) ═══
    Phone (under 640px): one item per row, everything aligned to the left, phone-sized type.
