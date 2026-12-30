@@ -55,15 +55,23 @@ app.get(/^\/uploads\/media\/(.+)$/, (req, res, next) => {
   if (existsSync(wanted)) return next();
   const match = name.match(/^(.*?)(?:-[0-9a-f]{8})?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
   if (!match) return next();
-  const key = `${match[1].toLowerCase()}|${match[2].toLowerCase()}`;
+  const base = match[1].toLowerCase();
+  const suffix = match[2].toLowerCase();
+  const ext = (suffix.match(/(\.[a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+  const key = `${base}|${suffix}`;
   try {
     const dir = path.join(config.uploadDir, 'media');
-    const candidate = readdirSync(dir)
-      .filter((f) => {
-        const m = f.match(/^(.*?)(?:-[0-9a-f]{8})?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
-        return m && `${m[1].toLowerCase()}|${m[2].toLowerCase()}` === key;
-      })
-      .map((f) => ({ f, m: statSync(path.join(dir, f)).mtimeMs }))
+    const files = readdirSync(dir);
+    const parsed = files.map((f) => {
+      const m = f.match(/^(.*?)(?:-[0-9a-f]{8})?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
+      return m ? { f, base: m[1].toLowerCase(), suffix: m[2].toLowerCase() } : null;
+    }).filter(Boolean);
+    let candidates = parsed.filter((p) => `${p.base}|${p.suffix}` === key);
+    if (!candidates.length) candidates = parsed.filter((p) => p.suffix === suffix && (p.base === base || p.base.startsWith(base) || base.startsWith(p.base)));
+    if (!candidates.length) candidates = parsed.filter((p) => p.base === base && p.suffix.endsWith(ext));
+    if (!candidates.length) candidates = parsed.filter((p) => (p.base === base || p.base.startsWith(base) || base.startsWith(p.base)) && p.suffix.endsWith(ext));
+    const candidate = candidates
+      .map((p) => ({ f: p.f, m: statSync(path.join(dir, p.f)).mtimeMs }))
       .sort((a, b) => a.m - b.m)
       .pop()?.f;
     if (!candidate) return next();
@@ -74,13 +82,18 @@ app.get(/^\/uploads\/media\/(.+)$/, (req, res, next) => {
 app.use('/uploads', express.static(config.uploadDir, {
   maxAge: '30d',
   immutable: true,
-  fallthrough: false,
+  fallthrough: true,
   setHeaders(res, filePath) {
     // Documents are meant to be read on the page. Served inline, never as an attachment, so a shared link opens the
     // reader rather than dropping a file into the visitor's downloads folder.
     if (/\.pdf$/i.test(filePath)) res.set('Content-Disposition', 'inline');
   },
 }));
+// Missing uploads should not be cached for long, so a fixed file is picked up quickly.
+app.use('/uploads', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.status(404).type('text/plain').send('Not found');
+});
 
 app.get('/api/health', async (req, res) => {
   try {

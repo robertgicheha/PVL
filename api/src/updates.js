@@ -1,13 +1,16 @@
 // Content added after the website went live. Each update runs once (its name is kept in settings) and never
 // overwrites anything already edited in the dashboard. Called at the end of migrate.js, so Render gets it at start-up.
-import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 import { config, ROOT } from './config.js';
-import { getSetting, insert, one, query, setSetting, update } from './db.js';
+import { getSetting, insert, isSqlite, one, query, setSetting, update } from './db.js';
 import { saveImageBuffer } from './services/files.js';
 import { cleanHtml, sqlDate, token } from './lib/util.js';
 
 const SEED = path.join(ROOT, 'seed', 'files');
+sharp.cache(false);
+sharp.concurrency(1);
 
 async function storeFile(name) {
   await mkdir(path.join(config.uploadDir, 'files'), { recursive: true });
@@ -287,6 +290,74 @@ const UPDATES = [
   }],
 ];
 
+const MEDIA_URL = /\/uploads\/media\/([A-Za-z0-9._-]+)/g;
+const MEDIA_NAME = /^(.*?)(?:-([0-9a-f]{8}))?(?:-(640|1280|1920|2400|2560|poster))?\.(webp|png|jpe?g|mp4|webm)$/i;
+
+function collectUrls(value, names) {
+  if (typeof value === 'string') {
+    for (const match of value.matchAll(MEDIA_URL)) names.add(match[1]);
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectUrls(item, names);
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) collectUrls(item, names);
+  }
+}
+
+async function seedSources() {
+  const map = new Map();
+  for (const name of await readdir(SEED)) {
+    const stem = path.parse(name).name;
+    if (!map.has(stem)) map.set(stem, path.join(SEED, name));
+  }
+  return map;
+}
+
+async function referencedMedia() {
+  const tables = isSqlite
+    ? (await query("SELECT name FROM sqlite_master WHERE type='table'")).map((r) => r.name)
+    : (await query('SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE()')).map((r) => r.name);
+  const names = new Set();
+  for (const table of tables) {
+    for (const row of await query('SELECT * FROM ??', [table])) {
+      for (const value of Object.values(row)) collectUrls(value, names);
+    }
+  }
+  return names;
+}
+
+async function repairMedia() {
+  const dir = path.join(config.uploadDir, 'media');
+  const seeds = await seedSources();
+  let repaired = 0;
+  for (const name of await referencedMedia()) {
+    if (name.includes('..')) continue;
+    const dest = path.join(dir, name);
+    try { await stat(dest); continue; } catch {}
+    const match = name.match(MEDIA_NAME);
+    if (!match) continue;
+    const [, stem, , variant, ext] = match;
+    const source = variant === 'poster' ? seeds.get(`${stem}-poster`) : seeds.get(stem);
+    if (!source) continue;
+    const sourceExt = path.extname(source).slice(1).toLowerCase();
+    await mkdir(dir, { recursive: true });
+    if (variant && /^\d+$/.test(variant) && ext === 'webp' && /^(webp|jpg|jpeg|png)$/.test(sourceExt)) {
+      const width = Number(variant);
+      await sharp(source, { limitInputPixels: 80e6, sequentialRead: true })
+        .rotate().resize({ width, withoutEnlargement: true })
+        .webp({ quality: width > 1280 ? 82 : 78 }).toFile(dest);
+    } else if (sourceExt === ext) {
+      await copyFile(source, dest);
+    } else if (/^(webp|jpg|jpeg|png)$/.test(sourceExt) && ext === 'webp') {
+      await sharp(source, { limitInputPixels: 80e6, sequentialRead: true })
+        .rotate().webp({ quality: 78 }).toFile(dest);
+    } else {
+      continue;
+    }
+    repaired += 1;
+  }
+  if (repaired) console.log(`Restored ${repaired} missing media file(s) from seed sources`);
+}
+
 export async function applyUpdates() {
   // A brand-new database is filled by seed.js first, which calls this again when it is done.
   if (!Number((await one('SELECT COUNT(*) AS total FROM projects')).total)) return;
@@ -298,4 +369,5 @@ export async function applyUpdates() {
     await setSetting('updates_done', [...done]);
     console.log(`Update applied: ${name}`);
   }
+  await repairMedia();
 }
