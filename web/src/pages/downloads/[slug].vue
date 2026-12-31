@@ -41,8 +41,8 @@
     </section> -->
 
           <!-- ═══════════════ COMPANY PROFILE READER ═══════════════ -->
-    <div class="border-t border-white/10 bg-[var(--white-5)] py-20">
-      <CompanyProfileBook heading="Read our company profile, page by page" />
+    <div class="border-t border-border st-light py-20">
+      <CompanyProfileBook heading="Read our company profile, page by page" light />
     </div>
 
     <!-- ═══════════════ OTHER DOCUMENTS ═══════════════ -->
@@ -61,15 +61,15 @@
     </section>
 
     <!-- ═══════════════ CALL TO ACTION ═══════════════ -->
-    <section class="st-navy border-t border-white/10">
+    <section class="st-light border-t border-border">
       <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-12 sm:px-6">
         <div>
-          <h2 class="text-2xl font-semibold text-white">Ready to talk about your project?</h2>
-          <p class="mt-2 text-sm text-blue-100">Tell us what you want to build, repair or protect.</p>
+          <h2 class="text-2xl font-semibold text-foreground">Ready to talk about your project?</h2>
+          <p class="mt-2 text-sm text-muted-foreground">Tell us what you want to build, repair or protect.</p>
         </div>
         <div class="flex flex-wrap gap-3">
           <router-link to="/get-a-quote" class="st-btn">Get a Quote</router-link>
-          <a :href="whatsappLink(site.whatsapp, 'Hello Pawil Ventures, I have read your company profile and would like to talk.')" target="_blank" rel="noopener" class="st-btn-light">WhatsApp us</a>
+          <a :href="whatsappLink(site.whatsapp, 'Hello Pawil Ventures, I have read your company profile and would like to talk.')" target="_blank" rel="noopener" class="st-btn-light border border-border">WhatsApp us</a>
         </div>
       </div>
     </section>

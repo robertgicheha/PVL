@@ -12,7 +12,15 @@ export function pdfLib() {
 
 export async function openPdf(url) {
   const lib = await pdfLib();
-  return lib.getDocument({ url, isEvalSupported: false }).promise;
+  try {
+    return await lib.getDocument({ url, isEvalSupported: false }).promise;
+  } catch (e) {
+    // Some browsers/CDN setups fail the direct URL fetch (CORS/range). Fetch the file ourselves, then hand PDF.js the bytes.
+    const res = await fetch(url, { credentials: 'omit' });
+    if (!res.ok) throw e;
+    const data = await res.arrayBuffer();
+    return await lib.getDocument({ data, isEvalSupported: false }).promise;
+  }
 }
 
 /** Draws one page on a new canvas, `width` CSS pixels wide. */

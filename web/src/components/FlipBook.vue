@@ -1,13 +1,14 @@
 <template>
-  <div ref="root" data-readonly class="flipbook select-none" :class="{ 'is-full': full }">
+  <div ref="root" data-readonly class="flipbook select-none" :class="{ 'is-full': full, 'is-css-full': cssFull }">
     <!-- The book: two pages side by side on wide screens (the cover on its own), one page on phones. -->
     <div ref="stage" class="relative mx-auto flex items-center justify-center" :style="{ maxWidth: spread ? `${pageWidth * 2}px` : `${pageWidth}px` }"
       tabindex="0" role="region" :aria-roledescription="'book'" :aria-label="`${title}: use the arrow keys to turn the pages`"
       @keydown.right.prevent="next" @keydown.left.prevent="prev" @pointerdown="swipeStart" @pointerup="swipeEnd">
       <div class="book relative w-full" :style="{ aspectRatio: spread ? `${ratio * 2}` : `${ratio}` }">
         <span class="pointer-events-none absolute bottom-2 right-2 z-10 rounded bg-black/40 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-white/80">Pawil Ventures · view only</span>
-        <p v-if="state !== 'ready'" class="absolute inset-0 grid place-items-center rounded bg-white/5 px-6 text-center text-sm" :class="dark ? 'text-blue-100' : 'text-muted-foreground'">
-          {{ state === 'failed' ? 'The document could not be shown here. Please try again later.' : 'Opening the document…' }}
+        <p v-if="state !== 'ready'" class="absolute inset-0 grid place-items-center rounded bg-white/5 px-6 text-center text-sm" :class="dark || full ? 'text-blue-100' : 'text-muted-foreground'">
+          <span v-if="state === 'failed'">The document could not be shown here. <a :href="url" target="_blank" rel="noopener" class="font-semibold underline">Open it in a new tab</a>.</span>
+          <span v-else>Opening the document…</span>
         </p>
         <template v-else>
           <!-- Left and right pages under the turning leaf -->
@@ -43,7 +44,7 @@
 // A PDF you read by turning pages, like a printed brochure. Used for the company profile on the About and Why us
 // pages. Pages are drawn by PDF.js only when the book is near the screen, then kept as pictures. Click or tap the
 // right page (or swipe, or press the arrow keys) to turn forward; the left page to go back.
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { openPdf, renderPage } from '../composables/usePdf.js';
 import { useDeterrence } from '../composables/useDeterrence.js';
 
@@ -135,7 +136,7 @@ async function open() {
     await prepare(0);
     state.value = 'ready';
   } catch (e) {
-    console.warn(e);
+    console.warn('FlipBook open failed', e);
     state.value = 'failed';
   }
 }
@@ -171,18 +172,23 @@ async function toggleFull() {
     full.value = false;
     cssFull.value = false;
     measure();
+    if (state.value === 'ready') prepare(view.value);
     return;
   }
   full.value = true;
   cssFull.value = false;
   try {
     if (root.value?.requestFullscreen) await root.value.requestFullscreen();
+    else cssFull.value = true;
   } catch { cssFull.value = true; }
+  await nextTick();
   measure();
+  if (state.value === 'ready') prepare(view.value);
 }
 const onFull = () => {
   full.value = cssFull.value || document.fullscreenElement === root.value;
   measure();
+  if (state.value === 'ready') prepare(view.value);
 };
 
 let observer = null;
