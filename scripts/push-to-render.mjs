@@ -25,7 +25,7 @@ if (!file) throw new Error('No new backup file was written');
 
 run('ssh', [address, 'mkdir -p /data/backups /data/uploads']);
 run('scp', [path.relative(api, path.join(config.backupDir, file)), `${address}:/data/backups/${file}`]);
-for (const folder of ['media', 'avatars']) {
+for (const folder of ['media', 'avatars', 'files']) {
   if (existsSync(path.join(api, 'uploads', folder))) run('scp', ['-r', `uploads/${folder}`, `${address}:/data/uploads/`]);
 }
 const live = 'node deploy/render/with-env.mjs';

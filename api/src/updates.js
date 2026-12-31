@@ -292,14 +292,16 @@ const UPDATES = [
 
 const MEDIA_URL = /\/uploads\/media\/([A-Za-z0-9._-]+)/g;
 const MEDIA_NAME = /^(.*?)(?:-([0-9a-f]{8}))?(?:-(640|1280|1920|2400|2560|poster))?\.(webp|png|jpe?g|mp4|webm)$/i;
+const FILE_URL = /\/uploads\/files\/([A-Za-z0-9._-]+)/g;
+const FILE_STEM = /^(.*?)(?:-([0-9a-f]{4,8}))?\.[^.]+$/i;
 
-function collectUrls(value, names) {
+function collectUrls(value, names, pattern = MEDIA_URL) {
   if (typeof value === 'string') {
-    for (const match of value.matchAll(MEDIA_URL)) names.add(match[1]);
+    for (const match of value.matchAll(pattern)) names.add(match[1]);
   } else if (Array.isArray(value)) {
-    for (const item of value) collectUrls(item, names);
+    for (const item of value) collectUrls(item, names, pattern);
   } else if (value && typeof value === 'object') {
-    for (const item of Object.values(value)) collectUrls(item, names);
+    for (const item of Object.values(value)) collectUrls(item, names, pattern);
   }
 }
 
@@ -312,18 +314,20 @@ async function seedSources() {
   return map;
 }
 
-async function referencedMedia() {
+async function referencedUrls(pattern) {
   const tables = isSqlite
     ? (await query("SELECT name FROM sqlite_master WHERE type='table'")).map((r) => r.name)
     : (await query('SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE()')).map((r) => r.name);
   const names = new Set();
   for (const table of tables) {
     for (const row of await query('SELECT * FROM ??', [table])) {
-      for (const value of Object.values(row)) collectUrls(value, names);
+      for (const value of Object.values(row)) collectUrls(value, names, pattern);
     }
   }
   return names;
 }
+const referencedMedia = () => referencedUrls(MEDIA_URL);
+const referencedFiles = () => referencedUrls(FILE_URL);
 
 async function repairMedia() {
   const dir = path.join(config.uploadDir, 'media');
@@ -358,6 +362,25 @@ async function repairMedia() {
   if (repaired) console.log(`Restored ${repaired} missing media file(s) from seed sources`);
 }
 
+async function repairFiles() {
+  const dir = path.join(config.uploadDir, 'files');
+  const seeds = await seedSources();
+  let repaired = 0;
+  for (const name of await referencedFiles()) {
+    if (name.includes('..')) continue;
+    const dest = path.join(dir, name);
+    try { await stat(dest); continue; } catch {}
+    const match = name.match(FILE_STEM);
+    if (!match) continue;
+    const source = seeds.get(match[1]);
+    if (!source || path.extname(source).toLowerCase() !== path.extname(name).toLowerCase()) continue;
+    await mkdir(dir, { recursive: true });
+    await copyFile(source, dest);
+    repaired += 1;
+  }
+  if (repaired) console.log(`Restored ${repaired} missing document file(s) from seed sources`);
+}
+
 export async function applyUpdates() {
   // A brand-new database is filled by seed.js first, which calls this again when it is done.
   if (!Number((await one('SELECT COUNT(*) AS total FROM projects')).total)) return;
@@ -370,4 +393,5 @@ export async function applyUpdates() {
     console.log(`Update applied: ${name}`);
   }
   await repairMedia();
+  await repairFiles();
 }
