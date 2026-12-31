@@ -717,10 +717,21 @@ router.put('/settings/estimator', adminOnly, async (req, res) => {
 
 router.post('/settings/company-profile', adminOnly, upload.single('file'), async (req, res) => {
   if (!req.file || req.file.buffer.subarray(0, 4).toString() !== '%PDF') throw new HttpError(400, 'Upload a PDF file');
-  await mkdir(config.privateDir, { recursive: true });
+  await mkdir(path.join(config.uploadDir, 'files'), { recursive: true });
   const name = `company-profile-${token(8)}.pdf`;
-  await writeFile(path.join(config.privateDir, name), req.file.buffer);
+  await writeFile(path.join(config.uploadDir, 'files', name), req.file.buffer);
+  const file = `/uploads/files/${name}`;
   await setSetting('companyProfile', name);
+  const existing = await one('SELECT id FROM downloads WHERE slug = ?', ['company-profile']);
+  const row = {
+    slug: 'company-profile', title: 'Pawil Ventures Company Profile',
+    excerpt: 'Who we are, our mission and values, the industries we serve, our seven services, recent projects and our partners.',
+    file, category: 'Company', status: 'published', publish_at: sqlDate(),
+    seo_title: 'Company Profile (PDF) | Pawil Ventures',
+    seo_description: 'Read or download the Pawil Ventures Limited company profile: services, projects, mission and partners. Construction and waterproofing in Kenya.',
+  };
+  if (existing) await update('downloads', existing.id, row);
+  else await insert('downloads', { ...row, sort_order: 1 });
   res.json({ ok: true });
 });
 

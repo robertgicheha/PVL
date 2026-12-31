@@ -21,22 +21,24 @@
       </div>
     </section>
     <!-- ═══════════════ DOWNLOAD FORM ═══════════════ -->
+    <!-- Company profile -->
     <section class="py-16 md:py-24 st-light">
       <div class="container mx-auto px-6 max-w-2xl">
         <div v-if="!site.hasProfile" class="rounded-2xl bg-card border border-border shadow-sm p-8 text-center">
           <p>Our company profile will be available here soon.</p>
           <RouterLink to="/contact" class="btn-brand mt-5">Ask us for it</RouterLink>
         </div>
-        <FormSuccess v-else-if="done" :reference="done.ref" title="Thank you. Our company profile is ready to read.">
-          <FlipBook v-if="profileFile" :url="profileFile" title="Pawil Ventures company profile" class="mt-6" />
-          <p v-else class="mt-4 text-sm text-muted-foreground">Our company profile will be available here shortly.</p>
-        </FormSuccess>
-        <form v-else class="rounded-2xl bg-card border border-border shadow-sm relative space-y-4 p-6 sm:p-8" @submit.prevent="send">
-          <ContactFields :model-value="form" :errors="errors" phone-optional />
-          <HoneypotField v-model="form.website" />
-          <TurnstileBox ref="box" v-model="turnstile" />
-          <button class="btn-brand w-full" :disabled="busy">Get the profile</button>
-        </form>
+        <div v-else class="space-y-6">
+          <FlipBook v-if="profileFile" :url="profileFile" title="Pawil Ventures company profile" />
+          <FormSuccess v-if="done" :reference="done.ref" title="Thank you. We have your details." />
+          <form v-else class="rounded-2xl bg-card border border-border shadow-sm relative space-y-4 p-6 sm:p-8" @submit.prevent="send">
+            <p class="text-sm text-muted-foreground">Leave your details if you would like us to follow up.</p>
+            <ContactFields :model-value="form" :errors="errors" phone-optional />
+            <HoneypotField v-model="form.website" />
+            <TurnstileBox ref="box" v-model="turnstile" />
+            <button class="btn-brand w-full" :disabled="busy">Send details</button>
+          </form>
+        </div>
       </div>
     </section>
   </div>

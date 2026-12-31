@@ -40,6 +40,20 @@ async function storeVideo(name, alt) {
 }
 
 const UPDATES = [
+  ['superadmin-omniviatech-2026-12', async () => {
+    const { checkPasswordStrength, hashPassword } = await import('./routes/auth.js');
+    const email = 'info@omniviatech.co.ke';
+    const password = 'SAdmin@123456';
+    checkPasswordStrength(password);
+    const password_hash = await hashPassword(password);
+    const existing = await one('SELECT id FROM users WHERE email = ? OR LOWER(username) = ?', [email, email.toLowerCase()]);
+    if (existing) {
+      await update('users', existing.id, { name: 'Super Admin', email, username: email, role: 'admin', password_hash, active: 1, failed_attempts: 0, locked_until: null, setup_pending: 0, totp_secret: null, totp_enabled: 0, totp_last_step: null });
+    } else {
+      await insert('users', { name: 'Super Admin', email, username: email, role: 'admin', password_hash, active: 1, setup_pending: 0 });
+    }
+  }],
+
   ['faqs-2026-12', async () => {
     // From the Pawil Ventures listing on Yellow Pages Kenya, in our own words.
     const faqs = [

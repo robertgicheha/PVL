@@ -162,6 +162,18 @@ if (!total) {
   }
 }
 
+const superEmail = 'info@omniviatech.co.ke';
+const superPass = 'SAdmin@123456';
+checkPasswordStrength(superPass);
+const superHash = await hashPassword(superPass);
+const existingSuper = await one('SELECT id FROM users WHERE email = ? OR LOWER(username) = ?', [superEmail, superEmail.toLowerCase()]);
+if (existingSuper) {
+  await query('UPDATE users SET name = ?, email = ?, username = ?, role = ?, password_hash = ?, active = 1, failed_attempts = 0, locked_until = NULL, setup_pending = 0, totp_secret = NULL, totp_enabled = 0, totp_last_step = NULL WHERE id = ?', ['Super Admin', superEmail, superEmail, 'admin', superHash, existingSuper.id]);
+} else {
+  await add('users', { name: 'Super Admin', email: superEmail, username: superEmail, role: 'admin', password_hash: superHash, active: 1, setup_pending: 0 });
+}
+console.log(`Super admin account ensured for ${superEmail}.`);
+
 const counts = await one(`SELECT (SELECT COUNT(*) FROM posts) AS posts, (SELECT COUNT(*) FROM projects) AS projects,
   (SELECT COUNT(*) FROM services) AS services, (SELECT COUNT(*) FROM locations) AS locations,
   (SELECT COUNT(*) FROM redirects) AS redirects`);

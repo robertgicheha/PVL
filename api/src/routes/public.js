@@ -63,7 +63,7 @@ router.get('/geo/counties/:key/towns', (req, res) => {
 router.get('/site', async (req, res) => {
   const all = await getSetting('site', {});
   const site = Object.fromEntries(PUBLIC_SITE_KEYS.map((k) => [k, all[k] ?? null]));
-  const [services, locations, industries, counts, profile] = await Promise.all([
+  const [services, locations, industries, counts, profile, profileDownload] = await Promise.all([
     query("SELECT slug, title, excerpt, image FROM services WHERE status = 'published' ORDER BY sort_order, title"),
     query("SELECT slug, title FROM locations WHERE status = 'published' ORDER BY sort_order, title"),
     query("SELECT slug, title FROM industries WHERE status = 'published' ORDER BY sort_order, title"),
@@ -72,13 +72,14 @@ router.get('/site', async (req, res) => {
       (SELECT COUNT(*) FROM team WHERE status = 'published') AS team,
       (SELECT COUNT(DISTINCT county) FROM projects WHERE ${LIVE} AND county IS NOT NULL) AS counties`),
     getSetting('companyProfile'),
+    one(`SELECT id FROM downloads WHERE slug = 'company-profile' AND ${LIVE} AND file IS NOT NULL AND file <> ''`).catch(() => null),
   ]);
   counts.downloads = (await one(`SELECT COUNT(*) AS total FROM downloads WHERE ${LIVE}`).catch(() => ({ total: 0 }))).total;
   const [navigation, branding, maintenance, banners, theme, rated] = await Promise.all([getNavigation(), getBranding(), getMaintenance(), getBanners(), getTheme(),
     query("SELECT name, quote, rating FROM testimonials WHERE status = 'published' AND rating BETWEEN 1 AND 5 ORDER BY sort_order, id")]);
   const ratings = rated.length ? { count: rated.length, average: Math.round((rated.reduce((n, r) => n + r.rating, 0) / rated.length) * 10) / 10, reviews: rated.slice(0, 5).map((r) => ({ name: r.name, text: r.quote.slice(0, 400), rating: r.rating })) } : null;
   const designs = (await query('SELECT path FROM page_designs WHERE html IS NOT NULL').catch(() => [])).map((r) => r.path);
-  res.json({ ...site, designs, navigation, branding, maintenance, banners, theme, ratings, services, locations, industries, counts, hasProfile: Boolean(profile) });
+  res.json({ ...site, designs, navigation, branding, maintenance, banners, theme, ratings, services, locations, industries, counts, hasProfile: Boolean(profile || profileDownload) });
 });
 
 router.get('/home', async (req, res) => {

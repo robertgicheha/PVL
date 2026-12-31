@@ -235,7 +235,8 @@ router.post('/estimate/enquiry', formLimit, async (req, res) => {
 
 router.post('/profile-request', formLimit, async (req, res) => {
   const file = await getSetting('companyProfile');
-  if (!file) throw new HttpError(404, 'The company profile is not available yet. Please contact us.');
+  const download = file ? null : await one("SELECT id FROM downloads WHERE slug = 'company-profile' AND status = 'published' AND (publish_at IS NULL OR publish_at <= UTC_TIMESTAMP()) AND file IS NOT NULL AND file <> ''");
+  if (!file && !download) throw new HttpError(404, 'The company profile is not available yet. Please contact us.');
   if (!(await human(req))) return res.json({ ref: 'PV-RECEIVED' });
   const contact = contactFields(req.body, { needPhone: false });
   const lead = await createLead(req, 'profile', contact);
