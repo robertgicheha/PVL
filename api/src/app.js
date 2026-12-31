@@ -53,27 +53,36 @@ app.get(/^\/uploads\/media\/(.+)$/, (req, res, next) => {
   if (name.includes('..')) return next();
   const wanted = path.join(config.uploadDir, 'media', name);
   if (existsSync(wanted)) return next();
-  const match = name.match(/^(.*?)(?:-[0-9a-f]{8})?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
+  const match = name.match(/^(.*?)(?:-([0-9a-f]{8}))?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
   if (!match) return next();
   const base = match[1].toLowerCase();
-  const suffix = match[2].toLowerCase();
+  const hash = (match[2] || '').toLowerCase();
+  const suffix = match[3].toLowerCase();
   const ext = (suffix.match(/(\.[a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
   const key = `${base}|${suffix}`;
   try {
     const dir = path.join(config.uploadDir, 'media');
     const files = readdirSync(dir);
     const parsed = files.map((f) => {
-      const m = f.match(/^(.*?)(?:-[0-9a-f]{8})?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
-      return m ? { f, base: m[1].toLowerCase(), suffix: m[2].toLowerCase() } : null;
+      const m = f.match(/^(.*?)(?:-([0-9a-f]{8}))?((?:-(?:640|1280|1920|2400|2560))?(?:\.(?:webp|png|jpe?g|mp4|webm)))$/i);
+      return m ? { f, base: m[1].toLowerCase(), hash: (m[2] || '').toLowerCase(), suffix: m[3].toLowerCase() } : null;
     }).filter(Boolean);
-    let candidates = parsed.filter((p) => `${p.base}|${p.suffix}` === key);
-    if (!candidates.length) candidates = parsed.filter((p) => p.suffix === suffix && (p.base === base || p.base.startsWith(base) || base.startsWith(p.base)));
-    if (!candidates.length) candidates = parsed.filter((p) => p.base === base && p.suffix.endsWith(ext));
-    if (!candidates.length) candidates = parsed.filter((p) => (p.base === base || p.base.startsWith(base) || base.startsWith(p.base)) && p.suffix.endsWith(ext));
-    const candidate = candidates
-      .map((p) => ({ f: p.f, m: statSync(path.join(dir, p.f)).mtimeMs }))
-      .sort((a, b) => a.m - b.m)
-      .pop()?.f;
+    const byMtime = (list) => list.map((p) => ({ f: p.f, m: statSync(path.join(dir, p.f)).mtimeMs })).sort((a, b) => a.m - b.m).pop()?.f;
+    // Prefer the same upload (same hash) at a different size over a different upload at the requested size.
+    const sameHash = hash ? parsed.filter((p) => p.base === base && p.hash === hash && p.suffix.endsWith(ext)) : [];
+    const sizeOrder = ['640', '1280', '1920', '2400', '2560'];
+    const wantedSize = (suffix.match(/(640|1280|1920|2400|2560)/) || [])[1];
+    const rank = (p) => {
+      const s = (p.suffix.match(/(640|1280|1920|2400|2560)/) || [])[1];
+      const i = sizeOrder.indexOf(s); const w = sizeOrder.indexOf(wantedSize);
+      if (i === -1 || w === -1) return 99;
+      return i >= w ? i - w : (w - i) + 100; // prefer smallest size >= wanted, then closest smaller
+    };
+    let candidate = sameHash.sort((a, b) => rank(a) - rank(b))[0]?.f;
+    if (!candidate) candidate = byMtime(parsed.filter((p) => `${p.base}|${p.suffix}` === key));
+    if (!candidate) candidate = byMtime(parsed.filter((p) => p.suffix === suffix && (p.base === base || p.base.startsWith(base) || base.startsWith(p.base))));
+    if (!candidate) candidate = byMtime(parsed.filter((p) => p.base === base && p.suffix.endsWith(ext)));
+    if (!candidate) candidate = byMtime(parsed.filter((p) => (p.base === base || p.base.startsWith(base) || base.startsWith(p.base)) && p.suffix.endsWith(ext)));
     if (!candidate) return next();
     res.set('Cache-Control', 'public, max-age=300'); // short, so the real fixed URL wins after content is updated
     return res.sendFile(path.join(dir, candidate));
